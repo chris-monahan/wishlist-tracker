@@ -1,0 +1,48 @@
+tsconfig.json
+  s_10e0d1aab9512c::t_fa38d49ae29e34 1-21
+src/server/util.ts
+  s_10e0d1aab9512c::t_06b2df03817a7e 1-21
+next.config.ts
+  s_10e0d1aab9512c::t_9bfdd62280545c 1-9
+src/server/db/index.ts
+  s_10e0d1aab9512c::t_e8a1d00013e8cd 1-93
+src/server/db/migrate.ts
+  s_10e0d1aab9512c::t_50412c103543ea 1-170
+src/server/db/types.ts
+  s_10e0d1aab9512c::t_8beea39b291dde 1-151
+package.json
+  s_10e0d1aab9512c::t_40e7a19498dbed 1-30
+vitest.config.mts
+  s_10e0d1aab9512c::t_584c0567ffab94 1-7
+.gitignore
+  s_887b2dc75f16d3::t_6acdcdd40a2ef3 107-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a51289901aa835e57a1f5e6ba1c8649f325915f6",
+  "prompts": {},
+  "humans": {
+    "h_f60b77838d081d": {
+      "author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    },
+    "s_887b2dc75f16d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c4713b0-0cd0-4e32-9868-8d0732238cdf",
+        "model": "unknown"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
