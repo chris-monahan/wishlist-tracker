@@ -1,0 +1,14 @@
+prototype/index.html
+  h_f60b77838d081d 1-299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5fa1fca6e19bfdf248f80c7ad615c32f9cf026de",
+  "prompts": {},
+  "humans": {
+    "h_f60b77838d081d": {
+      "author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
