@@ -104,3 +104,11 @@ CLAUDE.local.md
 # Gemini CLI
 gemini-debug.log
 .gemini-clipboard/
+
+# This app
+.next/
+.data/
+.env
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
