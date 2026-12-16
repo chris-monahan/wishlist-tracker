@@ -2,24 +2,36 @@
 
 const LINK = /\bhttps?:\/\/[^\s<>"]+/gi;
 
-/** The web addresses written in a piece of free text, in order, without repeats. */
-export function extractLinks(text: string, max = 6): string[] {
-  const found: string[] = [];
-  for (const raw of text.match(LINK) ?? []) {
+export interface FoundLink {
+  /** Where in the text the address starts and ends. */
+  start: number;
+  end: number;
+  url: string;
+}
+
+/** Every web address written in a piece of free text, with where it sits. */
+export function findLinks(text: string): FoundLink[] {
+  const found: FoundLink[] = [];
+  for (const match of text.matchAll(LINK)) {
+    const raw = match[0];
     // Punctuation that ends a sentence is not part of the address.
-    let url = raw.replace(/[.,;:!?'’”)\]]+$/, "");
+    let written = raw.replace(/[.,;:!?'’”)\]]+$/, "");
     // …unless the bracket closes one opened inside the address.
-    if (raw.startsWith(url + ")") && url.includes("(")) url += ")";
+    if (raw.startsWith(written + ")") && written.includes("(")) written += ")";
     try {
-      const parsed = new URL(url);
+      const parsed = new URL(written);
       if (!parsed.hostname.includes(".")) continue;
-      if (!found.includes(parsed.href)) found.push(parsed.href);
+      found.push({ start: match.index, end: match.index + written.length, url: parsed.href });
     } catch {
       continue;
     }
-    if (found.length >= max) break;
   }
   return found;
+}
+
+/** The web addresses written in a piece of free text, in order, without repeats. */
+export function extractLinks(text: string, max = 6): string[] {
+  return [...new Set(findLinks(text).map((l) => l.url))].slice(0, max);
 }
 
 export function hostOf(url: string): string {
