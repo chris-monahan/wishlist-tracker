@@ -6,6 +6,8 @@ import { needsSetup } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 export const metadata = { title: "Set up" };
+// Whether setup is still needed is a question for the database each time, never for the build.
+export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {
   if (!(await needsSetup(await getDb()))) redirect("/login");

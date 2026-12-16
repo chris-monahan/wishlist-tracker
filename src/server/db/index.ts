@@ -50,8 +50,9 @@ async function open(): Promise<Handle> {
     throw new Error("DATABASE_URL must be a mysql:// address. Leave it unset to use a local SQLite file.");
   } else {
     if (process.env.VERCEL) throw new Error("DATABASE_URL is not set. A hosted deployment needs a MySQL database.");
-    const path = resolve(process.env.SQLITE_PATH?.trim() || ".data/wishlist.db");
-    mkdirSync(dirname(path), { recursive: true });
+    // The comments tell the build not to bundle the project's files on account of these paths.
+    const path = resolve(/*turbopackIgnore: true*/ process.env.SQLITE_PATH?.trim() || ".data/wishlist.db");
+    mkdirSync(/*turbopackIgnore: true*/ dirname(path), { recursive: true });
     handle = openSqlite(path);
   }
   await migrate(handle.db, handle.dialect);

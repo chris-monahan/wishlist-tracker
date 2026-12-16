@@ -20,7 +20,8 @@ export async function saveImage(db: Db, ownerId: string, bytes: Uint8Array): Pro
   const mime = sniff(bytes);
   if (!mime) throw new AppError(400, "That doesn’t look like a picture.");
   const id = newId();
-  await db.insertInto("images").values({ id, mime, bytes, owner_id: ownerId, created_at: now() }).execute();
+  // A Buffer, because the MySQL driver does not know what to do with a plain byte array.
+  await db.insertInto("images").values({ id, mime, bytes: Buffer.from(bytes), owner_id: ownerId, created_at: now() }).execute();
   return `/img/${id}`;
 }
 
