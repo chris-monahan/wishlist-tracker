@@ -26,7 +26,8 @@ function builtinSqlite(path: string): SqliteDatabase {
       const st = db.prepare(sql);
       return {
         reader: st.columns().length > 0,
-        all: (params) => st.all(...clean(params)),
+        // Rows arrive as bare objects with no prototype, which can't be handed to a page; copy them into ordinary ones.
+        all: (params) => st.all(...clean(params)).map((row) => ({ ...row })),
         run: (params) => st.run(...clean(params)),
         iterate: (params) => st.iterate(...clean(params)) as IterableIterator<unknown>,
       };
