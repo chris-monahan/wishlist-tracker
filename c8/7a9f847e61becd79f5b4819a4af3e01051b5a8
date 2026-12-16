@@ -1,0 +1,52 @@
+src/server/mail.ts
+  s_10e0d1aab9512c::t_63afd044208e6e 1-30
+src/server/lists.ts
+  s_10e0d1aab9512c::t_0ea709e9ed0c3b 1-112,151-316,319-336
+  s_10e0d1aab9512c::t_5a3df3e04c6cf6 131
+  s_10e0d1aab9512c::t_f8279dcb7c234c 125-126
+  s_10e0d1aab9512c::t_226989ccfa4741 113-124,127-130,132-150
+  s_10e0d1aab9512c::t_bd24370b055da7 317-318
+src/server/claims.ts
+  s_10e0d1aab9512c::t_7307102d8b2f47 1-56
+src/server/links.ts
+  s_10e0d1aab9512c::t_4cfd7a05aadece 1-145
+tests/helpers.ts
+  s_10e0d1aab9512c::t_1fbb015728b0e4 1-35
+tests/rules.test.ts
+  s_10e0d1aab9512c::t_191107110d36ee 1-232
+src/lib/types.ts
+  s_10e0d1aab9512c::t_80de17ee4bba8c 1-81
+src/server/images.ts
+  s_10e0d1aab9512c::t_f510dcde3f3287 1-30
+tests/auth.test.ts
+  s_10e0d1aab9512c::t_79f5a89acefe8b 1-120
+src/server/access.ts
+  s_10e0d1aab9512c::t_9db2227d368aed 1-53
+tests/text.test.ts
+  s_10e0d1aab9512c::t_3a4804b8073399 1-33
+src/server/auth.ts
+  s_10e0d1aab9512c::t_a543f799271bd5 1-275
+src/lib/text.ts
+  s_10e0d1aab9512c::t_ce46df04495d26 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c87a9f847e61becd79f5b4819a4af3e01051b5a8",
+  "prompts": {},
+  "humans": {
+    "h_f60b77838d081d": {
+      "author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
