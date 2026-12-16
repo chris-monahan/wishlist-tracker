@@ -298,6 +298,9 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
       } else if (isBlank(b) && !isDraft) {
         e.preventDefault();
         remove(index);
+      } else if (isDraft && step(el, -1)) {
+        // Nothing here to delete: carry on up into the entry above, as in any page of text.
+        e.preventDefault();
       }
       return;
     }
@@ -339,6 +342,7 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
           onKeys={(field) => keys(b, index, field)}
           onPaste={pastePicture(b)}
           onInsertAbove={() => insertAt(index)}
+          onInsertBelow={() => continueBelow(index)}
           onMove={(by) => move(index, by)}
           onRemove={() => remove(index)}
           onSwitchKind={() => switchKind(b)}
@@ -368,6 +372,7 @@ interface RowProps {
   onKeys(field: FieldName): (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   onPaste(e: ClipboardEvent<HTMLTextAreaElement>): void;
   onInsertAbove(): void;
+  onInsertBelow(): void;
   onMove(by: 1 | -1): void;
   onRemove(): void;
   onSwitchKind(): void;
@@ -467,6 +472,9 @@ function Row(p: RowProps) {
               {b.kind === "gift" ? "Make it a note" : "Make it a gift"}
             </button>
           )}
+          <button type="button" className="touch-only" onClick={p.onInsertBelow}>
+            Add one below
+          </button>
           <button type="button" className="danger" onClick={p.onRemove}>
             Remove
           </button>

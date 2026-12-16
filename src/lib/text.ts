@@ -34,6 +34,24 @@ export function extractLinks(text: string, max = 6): string[] {
   return [...new Set(findLinks(text).map((l) => l.url))].slice(0, max);
 }
 
+/**
+ * A description as it should read: a line that is nothing but web addresses
+ * is left out, because the cards beneath already show those.
+ */
+export function readable(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => {
+      const links = findLinks(line);
+      if (links.length === 0) return true;
+      let rest = line;
+      for (const l of [...links].reverse()) rest = rest.slice(0, l.start) + rest.slice(l.end);
+      return rest.trim() !== "";
+    })
+    .join("\n")
+    .trim();
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");

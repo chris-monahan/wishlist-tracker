@@ -118,6 +118,8 @@ textarea.note-text { white-space: pre-wrap; }
 .entry:hover > .inserter, .inserter:focus-visible { opacity: 1; }
 .inserter:hover { color: var(--ink); border-color: var(--ink); }
 @media (hover: none) { .inserter { display: none; } }
+.margin .touch-only { display: none; }
+@media (hover: none), (max-width: 760px) { .margin .touch-only { display: inline; } }
 
 /* ---- a second part of a list: ideas from other people ---- */
 .part { max-width: 880px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }

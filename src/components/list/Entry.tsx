@@ -1,8 +1,8 @@
 "use client";
 
-import { extractLinks } from "@/lib/text";
+import { extractLinks, readable } from "@/lib/text";
 import type { ClaimView, EntryView, Relation } from "@/lib/types";
-import { LinkCards, Prose, readable, usePreviews } from "./Links";
+import { LinkCards, Prose, usePreviews } from "./Links";
 
 export interface ClaimActions {
   claim(id: string): void;

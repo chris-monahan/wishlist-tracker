@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead, SiteStrip } from "@/components/SiteStrip";
-import { initials } from "@/lib/text";
+import { initials, readable } from "@/lib/text";
 import type { ListSummary } from "@/lib/types";
 import { needsSetup } from "@/server/auth";
 import { getDb } from "@/server/db";
@@ -57,7 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {hits.map((hit) => (
               <Link key={hit.id} className="result" href={`/lists/${hit.list.slug}#e-${hit.id}`}>
                 {hit.title && <h3 className="result-title">{hit.title}</h3>}
-                {hit.body && <p className="result-body">{hit.body}</p>}
+                {readable(hit.body) && <p className="result-body">{readable(hit.body)}</p>}
                 <p className="result-from">On {hit.list.title}</p>
               </Link>
             ))}

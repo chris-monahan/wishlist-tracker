@@ -76,24 +76,6 @@ export function LinkCards({ previews }: { previews: LinkPreview[] }) {
   );
 }
 
-/**
- * A description as it should read: a line that is nothing but web addresses
- * is left out, because the cards beneath already show those.
- */
-export function readable(text: string): string {
-  return text
-    .split("\n")
-    .filter((line) => {
-      const links = findLinks(line);
-      if (links.length === 0) return true;
-      let rest = line;
-      for (const l of [...links].reverse()) rest = rest.slice(0, l.start) + rest.slice(l.end);
-      return rest.trim() !== "";
-    })
-    .join("\n")
-    .trim();
-}
-
 /** Free text as written, with any web address shortened to the name of its site. */
 export function Prose({ text }: { text: string }) {
   const links = findLinks(text);
