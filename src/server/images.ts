@@ -1,0 +1,30 @@
+import type { Db } from "./db/types";
+import { AppError, newId, now } from "./util";
+
+// Pictures are shrunk in the browser before they arrive, and kept in the
+// database, so the app needs no separate file storage.
+
+const MAX_BYTES = 1_500_000;
+
+function sniff(bytes: Uint8Array): string | null {
+  const b = bytes;
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+  return null;
+}
+
+/** Stores a picture and returns the address it can be shown from. */
+export async function saveImage(db: Db, ownerId: string, bytes: Uint8Array): Promise<string> {
+  if (bytes.byteLength > MAX_BYTES) throw new AppError(413, "That picture is too large.");
+  const mime = sniff(bytes);
+  if (!mime) throw new AppError(400, "That doesn’t look like a picture.");
+  const id = newId();
+  await db.insertInto("images").values({ id, mime, bytes, owner_id: ownerId, created_at: now() }).execute();
+  return `/img/${id}`;
+}
+
+export async function loadImage(db: Db, id: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  const row = await db.selectFrom("images").select(["mime", "bytes"]).where("id", "=", id).executeTakeFirst();
+  return row ?? null;
+}

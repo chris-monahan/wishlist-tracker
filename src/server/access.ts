@@ -1,0 +1,53 @@
+import type { Relation } from "@/lib/types";
+import type { Db, ListsTable, Trx } from "./db/types";
+
+// The one place that decides what a viewer is to a list. Pages and rules ask
+// for a Relation and branch on it; nothing else compares ids to decide access.
+
+type ListFacts = Pick<ListsTable, "author_id" | "for_self" | "link_access">;
+
+const NONE: Relation = { role: "none", canEdit: false, seesClaims: false, canClaim: false, canSuggest: false };
+
+/**
+ * @param shared whether the list has been shared with this viewer, directly or through a group.
+ */
+export function relationFor(list: ListFacts, viewerId: string | null, shared: boolean): Relation {
+  if (viewerId != null && viewerId === list.author_id) {
+    // The author's own standing comes first and always wins. The author of a
+    // list that is for themselves must never be treated as a giver, even
+    // though the list is also shared with a group they belong to.
+    if (list.for_self) return { role: "recipient", canEdit: true, seesClaims: false, canClaim: false, canSuggest: false };
+    return { role: "keeper", canEdit: true, seesClaims: true, canClaim: true, canSuggest: false };
+  }
+  if (viewerId != null && shared) return { role: "giver", canEdit: false, seesClaims: true, canClaim: true, canSuggest: true };
+  if (list.link_access) return { role: "visitor", canEdit: false, seesClaims: false, canClaim: false, canSuggest: false };
+  return NONE;
+}
+
+export async function isSharedWith(db: Db | Trx, listId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom("list_access")
+    .select("list_id")
+    .where("list_id", "=", listId)
+    .where((eb) =>
+      eb.or([
+        eb.and([eb("grantee_type", "=", "user"), eb("grantee_id", "=", userId)]),
+        eb.and([
+          eb("grantee_type", "=", "group"),
+          eb("grantee_id", "in", eb.selectFrom("group_members").select("group_id").where("user_id", "=", userId)),
+        ]),
+      ]),
+    )
+    .executeTakeFirst();
+  return row != null;
+}
+
+export async function relationTo(db: Db | Trx, list: ListFacts & { id: string }, viewerId: string | null): Promise<Relation> {
+  const shared = viewerId != null && viewerId !== list.author_id ? await isSharedWith(db, list.id, viewerId) : false;
+  return relationFor(list, viewerId, shared);
+}
+
+export async function everyoneGroupId(db: Db | Trx): Promise<string | null> {
+  const row = await db.selectFrom("groups").select("id").where("is_everyone", "=", 1).executeTakeFirst();
+  return row?.id ?? null;
+}
