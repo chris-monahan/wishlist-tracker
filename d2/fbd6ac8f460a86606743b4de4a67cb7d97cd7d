@@ -1,0 +1,63 @@
+src/components/CopyBox.tsx
+  s_10e0d1aab9512c::t_6ce4037e748ed9 1-28
+src/app/login/page.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-35
+src/app/new/page.tsx
+  s_10e0d1aab9512c::t_6ce4037e748ed9 1-41
+src/app/globals.css
+  s_10e0d1aab9512c::t_b08e5181cd9a30 1-203
+.claude/launch.json
+  s_10e0d1aab9512c::t_8fc5161e50ae6f 5-9
+  s_10e0d1aab9512c::t_a8e5a2277d863d 4
+src/app/page.tsx
+  s_10e0d1aab9512c::t_6ce4037e748ed9 1-92
+src/app/forgot/page.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-23
+src/components/SiteStrip.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-34
+src/app/layout.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-21
+src/server/http.ts
+  s_10e0d1aab9512c::t_c9a880ced6a4f4 1-58
+src/app/not-found.tsx
+  s_10e0d1aab9512c::t_6ce4037e748ed9 1-13
+src/server/session.ts
+  s_10e0d1aab9512c::t_43452e6d053da6 1-53
+src/app/setup/page.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-30
+next.config.ts
+  s_10e0d1aab9512c::t_eeb2091ed3b01f 7-10
+src/server/db/index.ts
+  s_10e0d1aab9512c::t_4e3571eb0a6644 1-94
+src/app/reset/[token]/page.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-36
+src/components/ActionForm.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-71
+src/app/settings/page.tsx
+  s_10e0d1aab9512c::t_6ce4037e748ed9 1-56
+src/app/actions.ts
+  s_10e0d1aab9512c::t_6ae9a96f7197b2 1-130
+src/app/join/[token]/page.tsx
+  s_10e0d1aab9512c::t_a266b6788a8471 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2fbd6ac8f460a86606743b4de4a67cb7d97cd7d",
+  "prompts": {},
+  "humans": {
+    "h_f60b77838d081d": {
+      "author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  },
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
