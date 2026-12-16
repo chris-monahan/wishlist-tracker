@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christopher's Christmas List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5f0e6; --ink:#25221c; --text:#4a463e; --mute:#7a7366;
+  --rule:#b9b09d; --field:#ebe4d5; --chip:#fbf8f1; --chip-line:#c9bfa9;
+  --pine:#2e5b45; --pine-soft:#dce6d8; --berry:#a3352c;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:17px/1.6 var(--serif)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+
+/* ---- prototype scaffolding: not part of the design ---- */
+.proto{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;
+  padding:8px 12px;background:#1d1c1a;color:#d9d5cc;font:13px/1.3 var(--sans)}
+.proto b{letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:#9c968a}
+.proto .seg{display:flex;gap:2px;background:#33312d;border-radius:7px;padding:2px}
+.proto button{border:0;background:none;color:inherit;padding:5px 11px;border-radius:5px;font-weight:500}
+.proto button[aria-pressed=true]{background:#f5f0e6;color:#1d1c1a}
+
+/* ---- page ---- */
+main{flex:1}
+.head{text-align:center;padding:64px 20px 0}
+h1{margin:0;font-size:clamp(28px,4.4vw,38px);font-weight:400;letter-spacing:-.01em;line-height:1.15}
+.head::after{content:"";display:block;width:min(480px,100%);height:1px;background:var(--ink);margin:22px auto 0}
+
+.list{--gut:calc((100% - 480px) / 2);max-width:880px;margin:14px auto 0;padding:0 20px 56px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 136px;column-gap:20px;
+  padding:26px 10px 26px var(--gut);border-block:1px solid transparent;transition:border-color .12s}
+.item + .item{margin-top:-1px}
+.signed-in .item:hover,.signed-in .item:focus-within,.item.editing{border-color:var(--rule)}
+
+.body{display:flex;gap:22px;align-items:flex-start}
+.text{flex:1;min-width:0;max-width:400px}
+h2{margin:0 0 6px;font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.005em;overflow-wrap:anywhere}
+.notes{margin:0;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
+.pic{flex:none;width:170px;aspect-ratio:7/4;object-fit:cover;border-radius:14px;background:var(--field)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.link{font:500 13.5px/1 var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap;
+  border:1px solid var(--chip-line);border-radius:999px;padding:9px 14px;background:var(--chip)}
+.link:hover{border-color:var(--ink)}
+
+.aside{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:2px;font-family:var(--sans)}
+.by{font-size:11.5px;line-height:1;color:var(--mute);letter-spacing:.02em}
+.tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:600 13px/1 var(--sans);padding:7px 12px;border-radius:4px;background:var(--pine-soft);color:var(--pine)}
+.tag.me{background:var(--pine);color:#fff}
+.btn{border:0;border-radius:4px;padding:9px 16px;font:600 13.5px/1 var(--sans);background:var(--ink);color:var(--paper)}
+.btn.claim,.btn.login{background:var(--berry);color:#fff}
+.btn:hover{filter:brightness(1.12)}
+.textbtn{border:0;background:none;padding:4px 0;font:500 13px/1 var(--sans);color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.textbtn:hover{color:var(--ink)}
+.textbtn.danger:hover{color:var(--berry)}
+.icon{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:8px;background:none;color:var(--ink)}
+.icon:hover{background:var(--field)}
+
+/* controls that only appear for the item you're pointing at */
+.reveal{opacity:0;transition:opacity .12s}
+.item:hover .reveal,.item:focus-within .reveal{opacity:1}
+@media (hover:none){.reveal{opacity:1}}
+
+/* ---- editing in place (your own list) ---- */
+.edit{display:grid;gap:12px;max-width:440px}
+.edit input,.edit textarea{width:100%;border:0;border-bottom:1px solid var(--chip-line);border-radius:0;background:none;padding:4px 0;outline:0}
+.edit input:focus,.edit textarea:focus{border-bottom-color:var(--ink)}
+.edit .e-title{font-size:22px;font-weight:600;line-height:1.25}
+.edit textarea{resize:none;overflow:hidden;color:var(--text);min-height:3.2em}
+.edit .small{font:14px/1.4 var(--sans)}
+.edit label{display:grid;gap:2px;font:500 11.5px/1.3 var(--sans);color:var(--mute);letter-spacing:.02em}
+.e-link{display:flex;gap:6px;align-items:center}
+.e-link .icon{width:30px;height:30px;flex:none;color:var(--mute);font:18px/1 var(--sans)}
+.e-actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:6px}
+.e-actions .danger{margin-left:auto}
+
+.add{padding:18px 10px 0 var(--gut)}
+.add input{width:min(400px,100%);border:1px solid transparent;border-radius:6px;background:var(--field);padding:10px 12px;outline:0}
+.add input::placeholder{color:var(--mute);font-style:italic}
+.add input:focus{border-color:var(--rule);background:var(--chip)}
+.add .hint{margin:6px 0 0;font:12.5px/1.3 var(--sans);color:var(--mute);visibility:hidden}
+.add input:not(:placeholder-shown) + .hint{visibility:visible}
+.empty{padding:26px 10px 0 var(--gut);color:var(--mute);font-style:italic;margin:0}
+
+.cta{position:sticky;bottom:0;text-align:center;padding:22px 20px 26px;background:var(--paper);border-top:1px solid var(--ink)}
+.cta p{margin:0 0 12px;font-size:16px}
+[hidden]{display:none!important}
+
+@media (max-width:700px){
+  .head{padding-top:40px}
+  .list{--gut:0px;padding-inline:18px}
+  .item{grid-template-columns:minmax(0,1fr);padding:22px 0}
+  .body{flex-wrap:wrap}
+  .text{flex-basis:100%;max-width:none}
+  .pic{width:min(280px,100%)}
+  .aside{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;margin-top:16px;padding-top:0}
+  .aside:empty{display:none}
+  .add{padding-right:0}
+  .cta{padding:14px 18px 16px}
+  .cta p{font-size:15px;margin-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="proto" role="group" aria-label="Prototype controls">
+  <b>Prototype</b>
+  <span>View as</span>
+  <div class="seg">
+    <button data-view="public">Logged out</button>
+    <button data-view="family">Family member</button>
+    <button data-view="owner">Christopher (owner)</button>
+  </div>
+</div>
+
+<main>
+  <header class="head"><h1>Christopher's Christmas List</h1></header>
+  <section class="list" id="list" aria-label="Wish list"></section>
+</main>
+
+<footer class="cta" id="cta" hidden>
+  <p>Log in to create your own wish list and claim items on Christopher's list!</p>
+  <button class="btn login" id="login">Log in</button>
+</footer>
+
+<script>
+{
+const ME = '__me__';
+const PENCIL = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>';
+const COFFEE = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 200"><rect width="350" height="200" fill="#e7d9c3"/>' +
+  '<ellipse cx="175" cy="170" rx="96" ry="10" fill="#d6c5aa"/>' +
+  '<path d="M140 97 128 160q-1 8 8 8h78q9 0 8-8l-12-63z" fill="#f7f1e6" stroke="#5b4a3a" stroke-width="3" stroke-linejoin="round"/>' +
+  '<path d="M133 136h84l4 24q1 6-7 6h-78q-8 0-7-6z" fill="#6b4630"/>' +
+  '<path d="M122 52h106l-32 43h-42z" fill="#a3352c" stroke="#5b4a3a" stroke-width="3" stroke-linejoin="round"/>' +
+  '<rect x="146" y="93" width="58" height="7" rx="3" fill="#5b4a3a"/>' +
+  '<path d="M160 40q-6-10 0-18M178 40q-6-10 0-18M196 40q-6-10 0-18" fill="none" stroke="#b7a488" stroke-width="3" stroke-linecap="round"/></svg>');
+
+/* Made-up data. Reloading the page resets it. */
+const state = {
+  view: 'public',
+  editing: null,
+  items: [
+    {id: 1, title: "A proper chef's knife",
+     notes: "My current one struggles with warm butter. About 20cm, nothing fancy. I'd rather have one decent knife than a block of mediocre ones.",
+     image: '', links: [], claimedBy: 'JJ Lorem'},
+    {id: 2, title: 'Pour-over coffee set',
+     notes: 'A dripper and a glass jug. I already have a grinder and far too many mugs.',
+     image: COFFEE, links: [], claimedBy: null},
+    {id: 3, title: 'Wool walking socks',
+     notes: 'Size 10. You can never have enough. Any colour that is not white.',
+     image: '', links: ['https://www.etsy.com/', 'https://www.rei.com/', 'https://www.amazon.com/'], claimedBy: null},
+    {id: 4, title: 'Something to read',
+     notes: 'Surprise me. I like history, science fiction, and anything with a map in the front.',
+     image: '', links: ['https://bookshop.org/'], claimedBy: null},
+    {id: 5, title: 'A jigsaw for the table',
+     notes: '1000 pieces, and ideally a painting rather than a photograph.',
+     image: '', links: [], claimedBy: null}
+  ]
+};
+let nextId = 100;
+
+const $ = s => document.querySelector(s);
+const list = $('#list');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fixUrl = u => { u = (u || '').trim(); return u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? 'https://' + u : u; };
+const safeHref = u => { try { return /^https?:$/.test(new URL(u).protocol) ? u : ''; } catch { return ''; } };
+const safeImg = u => /^data:image\//i.test(u || '') ? u : safeHref(u);
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'link'; } };
+const find = id => state.items.find(i => i.id === +id);
+
+function asideHTML(it){
+  if (state.view === 'family') {
+    if (!it.claimedBy) return '<button class="btn claim reveal" data-a="claim">Claim this</button>';
+    if (it.claimedBy === ME) return '<span class="by">Claimed by</span><span class="tag me">You</span><button class="textbtn reveal" data-a="unclaim">Unclaim</button>';
+    return `<span class="by">Claimed by</span><span class="tag">${esc(it.claimedBy)}</span>`;
+  }
+  if (state.view === 'owner') return `<button class="icon reveal" data-a="edit" aria-label="Edit ${esc(it.title)}">${PENCIL}</button>`;
+  return '';
+}
+
+function linkRow(u){
+  return `<div class="e-link"><input class="small" name="link" type="text" inputmode="url" value="${esc(u)}" placeholder="Paste a link to the product" aria-label="Product link">
+    <button type="button" class="icon" data-a="rmlink" aria-label="Remove this link">&times;</button></div>`;
+}
+
+function editHTML(it){
+  return `<article class="item editing" data-id="${it.id}"><form class="edit" novalidate>
+    <input class="e-title" name="title" value="${esc(it.title)}" placeholder="What is it?" aria-label="Item name" maxlength="140" autocomplete="off">
+    <textarea name="notes" rows="2" placeholder="Anything that helps: size, colour, why you want it…" aria-label="Notes" maxlength="800">${esc(it.notes)}</textarea>
+    <label>Picture<input class="small" name="image" type="text" inputmode="url" value="${esc(/^data:/.test(it.image) ? '' : it.image)}" placeholder="${/^data:/.test(it.image) ? 'Example picture (paste an address to replace it)' : 'Paste an image address (optional)'}"></label>
+    <div class="e-links">${it.links.map(linkRow).join('')}</div>
+    <div><button type="button" class="textbtn" data-a="addlink">+ Add a product link</button></div>
+    <div class="e-actions"><button class="btn" type="submit">Save</button>
+      <button type="button" class="textbtn" data-a="cancel">Cancel</button>
+      <button type="button" class="textbtn danger" data-a="remove">Remove from list</button></div>
+  </form><div class="aside"></div></article>`;
+}
+
+function itemHTML(it){
+  if (state.view === 'owner' && state.editing === it.id) return editHTML(it);
+  const img = safeImg(it.image);
+  const links = it.links.map(safeHref).filter(Boolean);
+  return `<article class="item" data-id="${it.id}"><div class="main">
+      <div class="body"><div class="text"><h2>${esc(it.title)}</h2>${it.notes ? `<p class="notes">${esc(it.notes)}</p>` : ''}</div>
+      ${img ? `<img class="pic" src="${esc(img)}" alt="">` : ''}</div>
+      ${links.length ? `<div class="links">${links.map(u => `<a class="link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))} &#8599;</a>`).join('')}</div>` : ''}
+    </div><div class="aside">${asideHTML(it)}</div></article>`;
+}
+
+function render(){
+  const v = state.view;
+  document.querySelectorAll('.proto [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  list.classList.toggle('signed-in', v !== 'public');
+  let h = state.items.map(itemHTML).join('');
+  if (!state.items.length && v !== 'owner') h = '<p class="empty">Nothing on the list yet.</p>';
+  if (v === 'owner') h += `<div class="add"><input id="add" type="text" maxlength="140" autocomplete="off" placeholder="Start typing to add a new item to the list" aria-label="Add a new item"><p class="hint">Press Enter to add it</p></div>`;
+  list.innerHTML = h;
+  $('#cta').hidden = v !== 'public';
+  list.querySelectorAll('textarea').forEach(grow);
+}
+const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+
+function setView(v){
+  state.view = ['public', 'family', 'owner'].includes(v) ? v : 'public';
+  state.editing = null;
+  if (location.hash.slice(1) !== state.view) history.replaceState(null, '', '#' + state.view);
+  render();
+}
+
+function startEdit(id, focusName){
+  state.editing = id; render();
+  const f = list.querySelector('.edit'); if (!f) return;
+  const el = f.elements[focusName || 'title'];
+  el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+}
+
+document.querySelector('.proto').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+$('#login').addEventListener('click', () => { setView('family'); scrollTo({top: 0}); });
+addEventListener('hashchange', () => setView(location.hash.slice(1)));
+
+list.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  const it = find(b.closest('[data-id]')?.dataset.id);
+  if (a === 'addlink') {
+    const box = b.closest('form').querySelector('.e-links');
+    box.insertAdjacentHTML('beforeend', linkRow('')); box.lastElementChild.querySelector('input').focus(); return;
+  }
+  if (a === 'rmlink') { b.closest('.e-link').remove(); return; }
+  if (!it) return;
+  if (a === 'claim') { if (!it.claimedBy) it.claimedBy = ME; render(); }
+  else if (a === 'unclaim') { if (it.claimedBy === ME) it.claimedBy = null; render(); }
+  else if (a === 'edit') startEdit(it.id);
+  else if (a === 'cancel') { state.editing = null; render(); }
+  else if (a === 'remove') { state.items = state.items.filter(x => x !== it); state.editing = null; render(); }
+});
+
+list.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, it = find(f.closest('[data-id]').dataset.id); if (!it) return;
+  const title = f.elements.title.value.trim();
+  if (!title) { f.elements.title.focus(); return; }
+  it.title = title;
+  it.notes = f.elements.notes.value.trim();
+  const img = fixUrl(f.elements.image.value);
+  if (img) it.image = img; else if (!/^data:/.test(it.image)) it.image = '';
+  it.links = [...f.querySelectorAll('[name=link]')].map(i => fixUrl(i.value)).filter(safeHref);
+  state.editing = null; render();
+});
+
+list.addEventListener('input', e => { if (e.target.matches('textarea')) grow(e.target); });
+
+list.addEventListener('keydown', e => {
+  if (e.target.id === 'add' && e.key === 'Enter') {
+    e.preventDefault(); // otherwise the Enter lands as a blank line in the notes field we focus next
+    const title = e.target.value.trim(); if (!title) return;
+    const it = {id: nextId++, title, notes: '', image: '', links: [], claimedBy: null};
+    state.items.push(it);
+    startEdit(it.id, 'notes');
+  } else if (e.key === 'Escape' && e.target.closest('.edit')) { state.editing = null; render(); }
+});
+
+setView(location.hash.slice(1) || 'public');
+}
+</script>
+</body>
+</html>
