@@ -1,0 +1,485 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import { extractLinks, randomId } from "@/lib/text";
+import type { ClaimView, EntryDraft, EntryKind, EntryView, Relation } from "@/lib/types";
+import { call, uploadPicture } from "./call";
+import { ClaimAside, ClaimNotices, type ClaimActions } from "./Entry";
+import { LinkCards, usePreviews } from "./Links";
+
+// A list is written like a page of a document: a run of blocks, each a gift
+// or a note, typed straight into place. There is no form and no save button.
+// What can be done to a block is offered in the margin beside the one being
+// written, and every pause in typing is saved.
+
+export type SaveState = "saved" | "saving" | "failed";
+type Block = EntryDraft;
+type FieldName = "title" | "body";
+
+const blank = (kind: EntryKind = "gift"): Block => ({ id: randomId(), kind, title: "", body: "", image: null });
+const isBlank = (b: Block): boolean => !b.title.trim() && !b.body.trim() && !b.image;
+const written = (blocks: Block[]): Block[] => blocks.filter((b) => !isBlank(b));
+
+/** There is always one empty gift at the end, waiting to be typed into. */
+function withDraft(blocks: Block[]): Block[] {
+  const last = blocks[blocks.length - 1];
+  return last && isBlank(last) && last.kind === "gift" ? blocks : [...blocks, blank()];
+}
+
+/** A text box that grows with what is typed in it and has no visible edges. */
+function Text({ value, className, ...rest }: { value: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+  useLayoutEffect(fit, [fit, value]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const watcher = new ResizeObserver(() => {
+      if (el.clientWidth !== width) {
+        width = el.clientWidth;
+        fit();
+      }
+    });
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [fit]);
+  return <textarea ref={ref} rows={1} value={value} className={`field ${className ?? ""}`} spellCheck {...rest} />;
+}
+
+interface Props {
+  slug: string;
+  /** "list" for the list's own entries; "ideas" for the writer's ideas on someone else's list. */
+  scope: "list" | "ideas";
+  initial: EntryView[];
+  relation: Relation;
+  /** The latest known claim on each entry, for writers who are allowed to see them. */
+  claims: Map<string, ClaimView | null>;
+  actions: ClaimActions;
+  hiddenIds?: Set<string>;
+  allowNotes: boolean;
+  /** Shown in the empty gift at the end. */
+  invitation: string;
+  /** Nothing leaves the page: used to show the editor off with made-up content. */
+  offline?: boolean;
+  onState(state: SaveState): void;
+  onProblem(message: string): void;
+}
+
+export function Editor({ slug, scope, initial, relation, claims, actions, hiddenIds, allowNotes, invitation, offline, onState, onProblem }: Props) {
+  const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [focusOn, setFocusOn] = useState<{ id: string; field: FieldName; end: boolean; n: number } | null>(null);
+  const [busyPicture, setBusyPicture] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const pictureFor = useRef<string | null>(null);
+
+  // The draft's id is made in the browser, so it is added once the page is live.
+  useEffect(() => setBlocks(withDraft), []);
+
+  /* ---------- saving ---------- */
+
+  const latest = useRef(blocks);
+  latest.current = blocks;
+  const sent = useRef(JSON.stringify(written(blocks)));
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const inFlight = useRef(false);
+
+  const save = useCallback(
+    async (leaving = false) => {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+      const entries = written(latest.current);
+      const payload = JSON.stringify(entries);
+      if (payload === sent.current) return;
+      if (offline) {
+        sent.current = payload;
+        return;
+      }
+      if (inFlight.current && !leaving) {
+        timer.current = setTimeout(() => void save(), 300);
+        return;
+      }
+      inFlight.current = true;
+      onState("saving");
+      try {
+        await call("PUT", `/api/lists/${slug}/entries`, { scope, entries }, leaving);
+        sent.current = payload;
+        onState("saved");
+      } catch (e) {
+        onState("failed");
+        onProblem(e instanceof Error ? e.message : "That couldn’t be saved.");
+        timer.current = setTimeout(() => void save(), 5000);
+      } finally {
+        inFlight.current = false;
+      }
+      if (JSON.stringify(written(latest.current)) !== sent.current && !timer.current) timer.current = setTimeout(() => void save(), 300);
+    },
+    [offline, onProblem, onState, scope, slug],
+  );
+
+  useEffect(() => {
+    if (JSON.stringify(written(blocks)) === sent.current) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      void save();
+    }, 700);
+  }, [blocks, save]);
+
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === "hidden") void save(true);
+    };
+    const leave = () => void save(true);
+    document.addEventListener("visibilitychange", flush);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", flush);
+      window.removeEventListener("pagehide", leave);
+      void save(true);
+    };
+  }, [save]);
+
+  /* ---------- where the cursor is ---------- */
+
+  useLayoutEffect(() => {
+    if (!focusOn) return;
+    const el = root.current?.querySelector<HTMLTextAreaElement>(`[data-block="${focusOn.id}"] [data-field="${focusOn.field}"]`) ?? root.current?.querySelector<HTMLTextAreaElement>(`[data-block="${focusOn.id}"] [data-field]`);
+    if (!el) return;
+    el.focus();
+    const at = focusOn.end ? el.value.length : 0;
+    el.setSelectionRange(at, at);
+  }, [focusOn]);
+
+  const focus = (id: string, field: FieldName = "title", end = true) => {
+    setActiveId(id);
+    setFocusOn((prev) => ({ id, field, end, n: (prev?.n ?? 0) + 1 }));
+  };
+
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setActiveId(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, []);
+
+  // An entry left empty was never written: it goes when the cursor moves on.
+  useEffect(() => {
+    setBlocks((bs) => {
+      const kept = bs.filter((b, i) => b.id === activeId || !isBlank(b) || i === bs.length - 1);
+      return kept.length === bs.length ? bs : withDraft(kept);
+    });
+  }, [activeId]);
+
+  /** Moves to the text box before or after this one, as the arrow keys would in one long page. */
+  const step = (from: HTMLTextAreaElement, by: 1 | -1): boolean => {
+    const all = Array.from(root.current?.querySelectorAll<HTMLTextAreaElement>("[data-field]") ?? []).filter((el) => el === from || el.offsetParent !== null);
+    const next = all[all.indexOf(from) + by];
+    if (!next) return false;
+    next.focus();
+    const at = by === 1 ? 0 : next.value.length;
+    next.setSelectionRange(at, at);
+    return true;
+  };
+
+  /* ---------- changing blocks ---------- */
+
+  const change = (id: string, patch: Partial<Block>) => setBlocks((bs) => withDraft(bs.map((b) => (b.id === id ? { ...b, ...patch } : b))));
+
+  const insertAt = (index: number, kind: EntryKind = "gift") => {
+    const fresh = blank(kind);
+    setBlocks((bs) => withDraft([...bs.slice(0, index), fresh, ...bs.slice(index)]));
+    focus(fresh.id, kind === "gift" ? "title" : "body");
+  };
+
+  /** Goes to a new line below this block, reusing an empty one if it is already there. */
+  const continueBelow = (index: number) => {
+    const next = blocks[index + 1];
+    if (next && isBlank(next)) focus(next.id, next.kind === "gift" ? "title" : "body");
+    else insertAt(index + 1);
+  };
+
+  const remove = (index: number) => {
+    const before = blocks[index - 1];
+    const after = blocks[index + 1];
+    setBlocks((bs) => withDraft(bs.filter((_, i) => i !== index)));
+    if (before) focus(before.id, before.kind === "gift" && !before.body ? "title" : "body");
+    else if (after) focus(after.id, "title", false);
+    else setActiveId(null);
+  };
+
+  const move = (index: number, by: 1 | -1) => {
+    const to = index + by;
+    setBlocks((bs) => {
+      if (to < 0 || to >= bs.length) return bs;
+      const next = [...bs];
+      [next[index], next[to]] = [next[to], next[index]];
+      return withDraft(next);
+    });
+  };
+
+  const switchKind = (b: Block) => {
+    if (b.kind === "gift") {
+      change(b.id, { kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null });
+      focus(b.id, "body");
+    } else {
+      const [first, ...rest] = b.body.split("\n");
+      change(b.id, { kind: "gift", title: first.trim(), body: rest.join("\n").trim() });
+      focus(b.id, "title");
+    }
+  };
+
+  /* ---------- pictures ---------- */
+
+  const addPicture = async (id: string, file: Blob) => {
+    if (offline) {
+      change(id, { image: URL.createObjectURL(file) });
+      return;
+    }
+    setBusyPicture(id);
+    try {
+      change(id, { image: await uploadPicture(file) });
+    } catch (e) {
+      onProblem(e instanceof Error ? e.message : "That picture couldn’t be added.");
+    } finally {
+      setBusyPicture(null);
+    }
+  };
+
+  const choosePicture = (id: string) => {
+    pictureFor.current = id;
+    picker.current?.click();
+  };
+
+  const pastePicture = (b: Block) => (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
+    if (!file || b.kind !== "gift") return;
+    e.preventDefault();
+    void addPicture(b.id, file);
+  };
+
+  /* ---------- keys ---------- */
+
+  const keys = (b: Block, index: number, field: FieldName) => (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    if (e.nativeEvent.isComposing) return;
+    const collapsed = el.selectionStart === el.selectionEnd;
+    const atStart = collapsed && el.selectionStart === 0;
+    const atEnd = collapsed && el.selectionStart === el.value.length;
+    const isDraft = index === blocks.length - 1 && isBlank(b);
+
+    if (e.key === "Enter" && !e.shiftKey) {
+      if (field === "title") {
+        // A title is one line. Enter goes on to the description.
+        e.preventDefault();
+        if (!isDraft) focus(b.id, "body");
+        return;
+      }
+      // Enter on an empty last line ends this entry and starts the next.
+      if (atEnd && (el.value === "" || el.value.endsWith("\n"))) {
+        e.preventDefault();
+        if (el.value !== "") change(b.id, { body: el.value.replace(/\n+$/, "") });
+        if (!(b.kind === "note" && isBlank(b))) continueBelow(index);
+      }
+      return;
+    }
+    if (e.key === "Backspace" && atStart) {
+      if (field === "body" && b.kind === "gift" && b.body === "") {
+        e.preventDefault();
+        focus(b.id, "title");
+      } else if (isBlank(b) && !isDraft) {
+        e.preventDefault();
+        remove(index);
+      } else if (isDraft && step(el, -1)) {
+        // Nothing here to delete: carry on up into the entry above, as in any page of text.
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.key === "ArrowDown" && atEnd && step(el, 1)) e.preventDefault();
+    if (e.key === "ArrowUp" && atStart && step(el, -1)) e.preventDefault();
+  };
+
+  return (
+    <div ref={root} style={{ display: "contents" }}>
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && pictureFor.current) void addPicture(pictureFor.current, file);
+          e.target.value = "";
+        }}
+      />
+      {blocks.map((b, index) => (
+        <Row
+          key={b.id}
+          block={b}
+          index={index}
+          count={blocks.length}
+          active={activeId === b.id}
+          draft={index === blocks.length - 1 && isBlank(b)}
+          hidden={hiddenIds?.has(b.id) ?? false}
+          live={!offline}
+          busyPicture={busyPicture === b.id}
+          allowNotes={allowNotes}
+          invitation={invitation}
+          relation={relation}
+          claim={claims.get(b.id)}
+          actions={actions}
+          onActive={() => setActiveId(b.id)}
+          onChange={(patch) => change(b.id, patch)}
+          onKeys={(field) => keys(b, index, field)}
+          onPaste={pastePicture(b)}
+          onInsertAbove={() => insertAt(index)}
+          onInsertBelow={() => continueBelow(index)}
+          onMove={(by) => move(index, by)}
+          onRemove={() => remove(index)}
+          onSwitchKind={() => switchKind(b)}
+          onChoosePicture={() => choosePicture(b.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface RowProps {
+  block: Block;
+  index: number;
+  count: number;
+  active: boolean;
+  draft: boolean;
+  hidden: boolean;
+  live: boolean;
+  busyPicture: boolean;
+  allowNotes: boolean;
+  invitation: string;
+  relation: Relation;
+  claim: ClaimView | null | undefined;
+  actions: ClaimActions;
+  onActive(): void;
+  onChange(patch: Partial<Block>): void;
+  onKeys(field: FieldName): (e: KeyboardEvent<HTMLTextAreaElement>) => void;
+  onPaste(e: ClipboardEvent<HTMLTextAreaElement>): void;
+  onInsertAbove(): void;
+  onInsertBelow(): void;
+  onMove(by: 1 | -1): void;
+  onRemove(): void;
+  onSwitchKind(): void;
+  onChoosePicture(): void;
+}
+
+/** One block being written. Laid out exactly as it will read, so nothing jumps when you stop typing. */
+function Row(p: RowProps) {
+  const { block: b, active, draft } = p;
+  const previews = usePreviews(extractLinks(b.body), p.live);
+  const borrowable = b.kind === "gift" && !b.image ? previews.find((l) => l.image)?.image : undefined;
+  const classes = ["entry", b.kind, active ? "is-active" : "", draft ? "is-draft" : "", p.hidden ? "is-hidden" : ""].filter(Boolean).join(" ");
+  // Keeps the cursor where it is when something in the margin is pressed.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+
+  return (
+    <article id={`e-${b.id}`} data-block={b.id} className={classes} onFocus={p.onActive}>
+      {!draft && (
+        <button type="button" className="inserter" title="Add something here" aria-label="Add something above this" onMouseDown={keepFocus} onClick={p.onInsertAbove}>
+          +
+        </button>
+      )}
+      <div className="entry-main">
+        {b.kind === "note" ? (
+          <Text className="note-text" data-field="body" value={b.body} placeholder="Write a note…" aria-label="Note" maxLength={5000} onChange={(e) => p.onChange({ body: e.target.value })} onKeyDown={p.onKeys("body")} />
+        ) : (
+          <div className="entry-body">
+            <div className="entry-text">
+              <Text
+                className="entry-title"
+                data-field="title"
+                value={b.title}
+                placeholder={draft ? p.invitation : "What is it?"}
+                aria-label={draft ? p.invitation : "Gift"}
+                maxLength={300}
+                onChange={(e) => p.onChange({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
+                onKeyDown={p.onKeys("title")}
+                onPaste={p.onPaste}
+              />
+              {!draft && (active || b.body !== "") && (
+                <Text
+                  className="entry-desc"
+                  data-field="body"
+                  value={b.body}
+                  placeholder="Anything that helps: a size, a colour, a link…"
+                  aria-label="Description"
+                  maxLength={5000}
+                  onChange={(e) => p.onChange({ body: e.target.value })}
+                  onKeyDown={p.onKeys("body")}
+                  onPaste={p.onPaste}
+                />
+              )}
+              {draft && active && p.allowNotes && (
+                <p className="draft-hint">
+                  or{" "}
+                  <button type="button" className="textbtn" onMouseDown={keepFocus} onClick={p.onSwitchKind}>
+                    write a note instead
+                  </button>
+                </p>
+              )}
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {b.image && <img className="entry-pic" src={b.image} alt="" referrerPolicy="no-referrer" />}
+          </div>
+        )}
+        <LinkCards previews={previews} />
+        <ClaimNotices id={b.id} claim={p.claim} actions={p.actions} />
+      </div>
+      {b.kind === "gift" && !draft ? <ClaimAside id={b.id} claim={p.claim} relation={p.relation} actions={p.actions} /> : <div className="entry-aside" />}
+      {active && !draft && (
+        <div className="margin" onMouseDown={keepFocus}>
+          <span className="moves">
+            <button type="button" title="Move up" aria-label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)}>
+              ↑
+            </button>
+            <button type="button" title="Move down" aria-label="Move down" disabled={p.index >= p.count - 2} onClick={() => p.onMove(1)}>
+              ↓
+            </button>
+          </span>
+          {b.kind === "gift" && (
+            <button type="button" disabled={p.busyPicture} onClick={p.onChoosePicture}>
+              {p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture"}
+            </button>
+          )}
+          {borrowable && (
+            <button type="button" onClick={() => p.onChange({ image: borrowable })}>
+              Use the link’s picture
+            </button>
+          )}
+          {b.image && (
+            <button type="button" onClick={() => p.onChange({ image: null })}>
+              Remove picture
+            </button>
+          )}
+          {p.allowNotes && (
+            <button type="button" onClick={p.onSwitchKind}>
+              {b.kind === "gift" ? "Make it a note" : "Make it a gift"}
+            </button>
+          )}
+          <button type="button" className="touch-only" onClick={p.onInsertBelow}>
+            Add one below
+          </button>
+          <button type="button" className="danger" onClick={p.onRemove}>
+            Remove
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}

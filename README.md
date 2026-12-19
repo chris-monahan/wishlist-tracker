@@ -1,0 +1,94 @@
+# Wish lists
+
+A small site where a family or a group of friends keep their wish lists and
+quietly sort out between themselves who is getting what.
+
+Each person writes a list the way they would write a page of a document.
+Everyone else can read it, claim things from it, and add ideas of their own.
+The person a list is for never sees what has been claimed.
+
+The thinking behind it is in [docs/design.md](docs/design.md).
+
+## Running it on your own machine
+
+You need Node 22.13 or later. Nothing else: without any settings the app keeps
+its data in a file under `.data/`.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:3100. The first visit asks you to make the first
+account. That account gets the link everyone else uses to join, under
+"Your details".
+
+To start with some made-up people and lists instead:
+
+```
+npm run seed
+```
+
+This only works on an empty local database. The sample people and their
+shared password are listed at the top of [scripts/seed.ts](scripts/seed.ts).
+To start again from nothing, stop the app and delete the `.data` folder.
+
+Other commands:
+
+| Command             | What it does                                         |
+| ------------------- | ---------------------------------------------------- |
+| `npm test`          | Runs the tests of the rules (who can see and do what) |
+| `npm run typecheck` | Checks the types                                     |
+| `npm run build`     | Builds the site as it would be deployed              |
+
+The page at `/specimen` shows every combination of the parts an entry can
+have, in every way a list can be seen. Nothing on it is saved. It is the
+quickest way to check a design change against all the cases at once.
+
+## Settings
+
+All settings are environment variables, described in
+[.env.example](.env.example). For local use put them in `.env.local`.
+
+- **Database.** With `DATABASE_URL` set to a `mysql://` address the app uses
+  MySQL. Without it, it uses a local SQLite file. The tables are created on
+  first use in either case.
+- **Email.** The only email the app sends is the link for a forgotten
+  password. Set the `SMTP_*` values to send it. Without them the email is
+  printed to the server's log instead, which is enough for local use.
+- **Address.** `SITE_URL` is the address used in emailed links.
+
+## Deploying
+
+The app is a standard Next.js project and is meant for Vercel with a MySQL
+database:
+
+1. Create a MySQL database and set `DATABASE_URL` in the project's
+   environment variables (and `MYSQL_SSL=true` if the database requires it).
+2. Set the `SMTP_*` values and `SITE_URL`.
+3. Deploy, visit the site, and make the first account.
+
+A deployment refuses to start without `DATABASE_URL`, because a file on a
+serverless host does not last.
+
+## How it is put together
+
+| Where                 | What                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, claims |
+| `src/server/access.ts`| The one place that decides what a viewer is to a list             |
+| `src/server/db/`      | The tables, and the choice between MySQL and SQLite               |
+| `src/app/`            | Pages, and the small endpoints the pages call                     |
+| `src/components/list/`| The list page: the editor, an entry as read, link cards           |
+| `src/lib/`            | Types and text helpers shared by the server and the browser       |
+| `tests/`              | Tests of the rules, run against a database held in memory         |
+| `prototype/`          | The static mock-up the design started from                        |
+
+Two things are worth knowing before changing anything:
+
+- **Who sees what is decided on the server.** `buildView` in
+  `src/server/lists.ts` leaves claims, and ideas added by others, out of what
+  is sent to anyone who must not see them. Nothing is hidden in the page.
+- **The two databases share one set of queries.** To keep that true, ids are
+  random strings made by the app, times are counts of milliseconds, and
+  yes/no values are 0 or 1.
