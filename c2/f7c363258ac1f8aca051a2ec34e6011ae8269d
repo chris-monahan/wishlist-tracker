@@ -1,0 +1,43 @@
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_0422c1e9af0885 1-280
+src/app/globals.css
+  s_10e0d1aab9512c::t_cba43610058685 54-55,90,121
+src/app/specimen/page.tsx
+  s_10e0d1aab9512c::t_cba43610058685 1-173
+tests/rules.test.ts
+  s_10e0d1aab9512c::t_29ff5f5ddf4929 1-303
+src/server/lists.ts
+  s_10e0d1aab9512c::t_352f06bb5deab1 1-442
+src/components/list/Editor.tsx
+  s_10e0d1aab9512c::t_c999134502cfa5 5,7-8,69-70,373-376,433,435
+src/server/db/migrate.ts
+  s_10e0d1aab9512c::t_4c1d6a6152545d 1-171
+src/server/db/types.ts
+  s_10e0d1aab9512c::t_4c1d6a6152545d 1-152
+src/server/claims.ts
+  s_10e0d1aab9512c::t_9cfd063ca9191e 1,4,7-10,13-18,23-34,38-39,41,45,51-62,65,67
+src/components/list/context.ts
+  s_10e0d1aab9512c::t_c999134502cfa5 1-38
+src/components/list/Entry.tsx
+  s_10e0d1aab9512c::t_c999134502cfa5 1-101
+src/lib/types.ts
+  s_10e0d1aab9512c::t_4c1d6a6152545d 1-92
+src/app/api/lists/[slug]/entries/route.ts
+  s_10e0d1aab9512c::t_62d6aa169afcad 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2f7c363258ac1f8aca051a2ec34e6011ae8269d",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
