@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { EntryView, ListView } from "@/lib/types";
+import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
 import { ListContext, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
@@ -13,10 +13,14 @@ interface Props {
   initial: ListView;
   /** Nothing leaves the page: used to show the list off with made-up content. */
   offline?: boolean;
+  /** Made-up secret chats to go with made-up content. */
+  sampleChats?: Record<string, ChatMessage[]>;
 }
 
+const NO_CHATS: Record<string, ChatMessage[]> = {};
+
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
-export function ListDocument({ initial, offline = false }: Props) {
+export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS }: Props) {
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
@@ -56,6 +60,24 @@ export function ListDocument({ initial, offline = false }: Props) {
     return () => clearTimeout(timer);
   }, [problem]);
 
+  /* ---------- the secret chats ---------- */
+
+  const [openChats, setOpenChats] = useState<Set<string>>(() => new Set());
+  const [focusChat, setFocusChat] = useState<string | null>(null);
+  const [readUpTo, setReadUpTo] = useState<Map<string, number>>(() => new Map());
+  // What counts as new is measured from the visit before this one, however long this page stays open.
+  const since = useRef(initial.lastVisit).current;
+
+  const toggleChat = useCallback((id: string) => {
+    setFocusChat(null);
+    setOpenChats((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+  const markRead = useCallback((id: string, newest: number) => setReadUpTo((seen) => ((seen.get(id) ?? 0) >= newest ? seen : new Map(seen).set(id, newest))), []);
+
   /* ---------- saying you're getting something ---------- */
 
   const actions = useMemo<GiverActions>(() => {
@@ -76,7 +98,16 @@ export function ListDocument({ initial, offline = false }: Props) {
     };
     const others = (e: EntryView) => (e.getting ?? []).filter((p) => p.id !== viewer?.id);
     return {
-      claim: (id) => run(() => call("POST", `/api/entries/${id}/claim`), () => change(id, (e) => ({ ...e, getting: [...(viewer ? [viewer] : []), ...others(e)], mine: true, changed: false }))),
+      claim: (id) =>
+        run(
+          () => call("POST", `/api/entries/${id}/claim`),
+          () => {
+            change(id, (e) => ({ ...e, getting: [...(viewer ? [viewer] : []), ...others(e)], mine: true, changed: false }));
+            // Opens the chat with the cursor ready, in case they want to say what exactly they're getting.
+            setOpenChats((open) => new Set(open).add(id));
+            setFocusChat(id);
+          },
+        ),
       unclaim: (id) => run(() => call("DELETE", `/api/entries/${id}/claim`), () => change(id, (e) => (e.removed ? null : { ...e, getting: others(e), mine: false, changed: false }))),
       seen: (id) => run(() => call("POST", `/api/entries/${id}/seen`), () => change(id, (e) => ({ ...e, changed: false }))),
     };
@@ -91,9 +122,11 @@ export function ListDocument({ initial, offline = false }: Props) {
       live: !offline && viewer != null,
       offline,
       actions,
+      chat: { open: openChats, toggle: toggleChat, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
+      refresh,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, list.forSelf, offline, relation, view.entries, view.ideas, viewer],
+    [actions, author, focusChat, list.forSelf, markRead, offline, openChats, readUpTo, refresh, relation, sampleChats, since, toggleChat, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */

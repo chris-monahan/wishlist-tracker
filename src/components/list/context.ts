@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { EntryView, Relation } from "@/lib/types";
+import type { ChatMessage, EntryView, Relation } from "@/lib/types";
 
 export interface GiverActions {
   /** Say you are getting this. */
@@ -10,6 +10,21 @@ export interface GiverActions {
   unclaim(id: string): void;
   /** You have read a gift that changed after you said you were getting it. */
   seen(id: string): void;
+}
+
+/** Which secret chats are open on the page, and what the viewer has already seen of them. */
+export interface ChatState {
+  open: Set<string>;
+  toggle(id: string): void;
+  /** The chat whose text box should take the cursor, if any. */
+  focus: string | null;
+  /** When the viewer last looked at this list before now. Anything later is new to them. */
+  since: number;
+  /** For each chat opened on this page, the newest message seen there. */
+  readUpTo: Map<string, number>;
+  markRead(id: string, newest: number): void;
+  /** Made-up conversations, used only when the list is being shown off. */
+  samples: Record<string, ChatMessage[]>;
 }
 
 /** What every part of a list page needs to know about the list and the person looking at it. */
@@ -25,6 +40,9 @@ export interface ListContextValue {
   /** Nothing leaves the page: the list is being shown off with made-up content. */
   offline: boolean;
   actions: GiverActions;
+  chat: ChatState;
+  /** Asks the server for the list again, after doing something others should see. */
+  refresh(): Promise<void>;
   /** The latest known state of each entry beyond its words: who is getting it, and so on. */
   status: Map<string, EntryView>;
 }

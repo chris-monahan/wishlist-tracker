@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Clipboa
 import { extractLinks, randomId } from "@/lib/text";
 import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
 import { call, uploadPicture } from "./call";
+import { ChatLine } from "./Chat";
 import { useList } from "./context";
 import { GettingAside, GettingNotices } from "./Entry";
 import { LinkCards, usePreviews } from "./Links";
@@ -431,6 +432,7 @@ function Row(p: RowProps) {
         )}
         <LinkCards previews={previews} />
         {!draft && <GettingNotices entry={known} />}
+        {!draft && <ChatLine entry={known} />}
       </div>
       {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
       {active && !draft && (

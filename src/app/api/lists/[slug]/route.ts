@@ -1,3 +1,4 @@
+import { recordVisit } from "@/server/chat";
 import { endpoint, jsonBody, signedIn } from "@/server/http";
 import { buildView, deleteList, getListBySlug, renameList } from "@/server/lists";
 import { AppError } from "@/server/util";
@@ -9,6 +10,8 @@ export const GET = endpoint<Params>(async ({ params, db, user }) => {
   const list = await getListBySlug(db, params.slug);
   const view = list && (await buildView(db, list, user && { id: user.id, name: user.name }));
   if (!view) throw new AppError(404, GONE);
+  // The page asks again every few seconds while it is open, which keeps this current.
+  if (user && view.relation.seesClaims) await recordVisit(db, list!.id, user.id);
   return view;
 });
 

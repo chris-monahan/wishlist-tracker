@@ -1,6 +1,7 @@
 import { extractLinks, ID_PATTERN, slugify } from "@/lib/text";
 import type { EntryDraft, EntryView, ListSummary, ListView, Person, RemovedGift } from "@/lib/types";
 import { everyoneGroupId, relationTo } from "./access";
+import { chatSummaries, lastVisit } from "./chat";
 import { destroyEntries } from "./claims";
 import { isUniqueViolation } from "./db";
 import type { Db, EntriesTable, ListsTable, Trx } from "./db/types";
@@ -162,6 +163,7 @@ export async function deleteList(db: Db, list: ListRow, userId: string): Promise
     const ids = (await trx.selectFrom("entries").select("id").where("list_id", "=", list.id).execute()).map((e) => e.id);
     await destroyEntries(trx, ids);
     await trx.deleteFrom("list_access").where("list_id", "=", list.id).execute();
+    await trx.deleteFrom("list_visits").where("list_id", "=", list.id).execute();
     await trx.deleteFrom("lists").where("id", "=", list.id).execute();
   });
 }
@@ -203,6 +205,8 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
   }
 
   const previews = await previewsFor(db, rows.flatMap((r) => extractLinks(r.body)));
+  // The secret chat, like who is getting what, is only looked up for someone allowed to know of it.
+  const chats = relation.seesClaims && viewer ? await chatSummaries(db, rows.map((r) => r.id), viewer.id) : null;
 
   const entries: EntryView[] = [];
   const ideas: EntryView[] = [];
@@ -234,6 +238,7 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
       view.mine = Boolean(own);
       view.changed = own ? own.seen_content_at < row.content_at : false;
       if (row.removed_at != null) view.removed = true;
+      if (row.kind === "gift") view.chat = chats?.get(row.id) ?? { said: 0, newest: 0 };
     }
     if (row.suggestion) {
       view.suggestedBy = { id: row.added_by, name: adders.get(row.added_by) ?? "Someone" };
@@ -260,6 +265,7 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
     viewer,
     entries,
     ideas,
+    lastVisit: relation.seesClaims && viewer ? await lastVisit(db, list.id, viewer.id) : 0,
     removedCount,
   };
 }

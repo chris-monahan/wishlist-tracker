@@ -2,7 +2,7 @@ import type { Relation } from "@/lib/types";
 import { relationTo } from "./access";
 import { isUniqueViolation } from "./db";
 import type { Db, EntriesTable, ListsTable, Trx } from "./db/types";
-import { AppError, now } from "./util";
+import { AppError, newId, now } from "./util";
 
 // Saying you are getting something. It is not a lock: any number of people
 // can be getting the same gift, and it is left to them to sort out between
@@ -30,6 +30,7 @@ export async function entryForGiver(db: Db | Trx, entryId: string, userId: strin
 export async function destroyEntries(trx: Db | Trx, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   // Spelled out so it also holds on databases that don't enforce foreign keys.
+  await trx.deleteFrom("messages").where("entry_id", "in", ids).execute();
   await trx.deleteFrom("claims").where("entry_id", "in", ids).execute();
   await trx.deleteFrom("entries").where("id", "in", ids).execute();
 }
@@ -43,8 +44,15 @@ export async function claimEntry(db: Db, entryId: string, userId: string): Promi
     await db.insertInto("claims").values({ entry_id: entryId, user_id: userId, created_at: now(), seen_content_at: entry.content_at }).execute();
   } catch (e) {
     // Already down as getting it: pressing twice changes nothing.
-    if (!isUniqueViolation(e)) throw e;
+    if (isUniqueViolation(e)) return;
+    throw e;
   }
+  await announce(db, entryId, userId, "getting");
+}
+
+/** Writes the line in the gift's secret chat that says someone has started, or stopped, getting it. */
+async function announce(db: Db | Trx, entryId: string, userId: string, kind: "getting" | "not_getting"): Promise<void> {
+  await db.insertInto("messages").values({ id: newId(), entry_id: entryId, user_id: userId, kind, body: "", created_at: now() }).execute();
 }
 
 export async function unclaimEntry(db: Db, entryId: string, userId: string): Promise<void> {
@@ -52,6 +60,7 @@ export async function unclaimEntry(db: Db, entryId: string, userId: string): Pro
   await db.transaction().execute(async (trx) => {
     const result = await trx.deleteFrom("claims").where("entry_id", "=", entryId).where("user_id", "=", userId).executeTakeFirst();
     if (Number(result.numDeletedRows) === 0) throw new AppError(409, "You weren’t down as getting that.");
+    await announce(trx, entryId, userId, "not_getting");
     // A removed gift from the list itself is kept so its author can put it
     // back. A removed idea has no such place to wait in; it was only being
     // kept for the people getting it, and goes with the last of them.

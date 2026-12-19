@@ -126,6 +126,23 @@ const initial: Step = async (db, dialect) => {
     .execute();
   await index(db, dialect, "claims_user_idx", "claims", ["user_id"]);
 
+  await s.createTable("messages").ifNotExists()
+    .addColumn("id", ID, (c) => c.primaryKey())
+    .addColumn("entry_id", ID, (c) => c.notNull().references("entries.id").onDelete("cascade"))
+    .addColumn("user_id", ID, (c) => c.notNull().references("users.id").onDelete("cascade"))
+    .addColumn("kind", "varchar(20)", (c) => c.notNull())
+    .addColumn("body", "text", (c) => c.notNull())
+    .addColumn("created_at", "bigint", (c) => c.notNull())
+    .execute();
+  await index(db, dialect, "messages_entry_idx", "messages", ["entry_id", "created_at"]);
+
+  await s.createTable("list_visits").ifNotExists()
+    .addColumn("list_id", ID, (c) => c.notNull().references("lists.id").onDelete("cascade"))
+    .addColumn("user_id", ID, (c) => c.notNull().references("users.id").onDelete("cascade"))
+    .addColumn("seen_at", "bigint", (c) => c.notNull())
+    .addPrimaryKeyConstraint("list_visits_pk", ["list_id", "user_id"])
+    .execute();
+
   await s.createTable("images").ifNotExists()
     .addColumn("id", ID, (c) => c.primaryKey())
     .addColumn("mime", "varchar(40)", (c) => c.notNull())

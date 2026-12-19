@@ -48,10 +48,29 @@ export interface EntryView {
   mine?: boolean;
   /** The entry's words or picture changed after the viewer said they were getting it. */
   changed?: boolean;
+  /** The secret chat on this gift, in brief. Absent for a viewer who may not know of it. */
+  chat?: ChatSummary;
   /** Present on an idea added by someone other than the list's author. */
   suggestedBy?: Person;
   /** Taken off the list while this viewer was getting it. */
   removed?: boolean;
+}
+
+export interface ChatSummary {
+  /** How many things people have typed there. */
+  said: number;
+  /** When someone other than the viewer last typed something there, or 0. */
+  newest: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  /** "said" was typed by a person; the others are written when someone starts or stops getting the gift. */
+  kind: "said" | "getting" | "not_getting";
+  by: Person;
+  mine: boolean;
+  body: string;
+  at: number;
 }
 
 export interface ListSummary {
@@ -70,6 +89,8 @@ export interface ListView {
   entries: EntryView[];
   /** Ideas added by others. Empty for anyone who may not see them. */
   ideas: EntryView[];
+  /** When the viewer last looked at this list before now, or 0. */
+  lastVisit: number;
   /** How many gifts the author has taken off the list and could put back. Zero for anyone else. */
   removedCount: number;
 }

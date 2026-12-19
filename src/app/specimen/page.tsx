@@ -117,7 +117,7 @@ const removed = (prefix: string): EntryView => ({
 const VIEWS: { label: string; view: ListView }[] = [
   {
     label: "Your own list, as you write it. Click into anything to change it.",
-    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [], removedCount: 0 },
+    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "Someone else’s list, when you’re signed in",
@@ -126,7 +126,7 @@ const VIEWS: { label: string; view: ListView }[] = [
       relation: RELATIONS.giver,
       viewer: me,
       entries: [...entries("giver", GETTING), removed("giver")],
-      removedCount: 0,
+      lastVisit: 0, removedCount: 0,
       ideas: [idea("giver", 1, other, "An idea Sam added", nobody), idea("giver", 2, other, "Another, which you’re getting", byMe), idea("giver", 3, me, "An idea you added yourself", nobody)],
     },
   },
@@ -137,25 +137,25 @@ const VIEWS: { label: string; view: ListView }[] = [
       relation: RELATIONS.keeper,
       viewer: me,
       entries: entries("keeper", GETTING),
-      removedCount: 0,
+      lastVisit: 0, removedCount: 0,
       ideas: [idea("keeper", 1, other, "An idea Sam added", nobody)],
     },
   },
   {
     label: "A list someone else keeps for a third person",
-    view: { list: { id: "kept", slug: "kept", title: "Birthday list for Grandad", forSelf: false, author }, relation: RELATIONS.giver, viewer: me, entries: entries("kept", GETTING).slice(0, 4), ideas: [], removedCount: 0 },
+    view: { list: { id: "kept", slug: "kept", title: "Birthday list for Grandad", forSelf: false, author }, relation: RELATIONS.giver, viewer: me, entries: entries("kept", GETTING).slice(0, 4), ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "Any list, when you’re not signed in",
-    view: { list: { id: "visitor", slug: "visitor", title: "Alex’s Christmas List", forSelf: true, author }, relation: RELATIONS.visitor, viewer: null, entries: entries("visitor"), ideas: [], removedCount: 0 },
+    view: { list: { id: "visitor", slug: "visitor", title: "Alex’s Christmas List", forSelf: true, author }, relation: RELATIONS.visitor, viewer: null, entries: entries("visitor"), ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "A list with nothing on it yet, as its writer",
-    view: { list: { id: "empty-own", slug: "empty-own", title: "Robin’s Birthday List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: [], ideas: [], removedCount: 0 },
+    view: { list: { id: "empty-own", slug: "empty-own", title: "Robin’s Birthday List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: [], ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "A list with nothing on it yet, signed in as someone else",
-    view: { list: { id: "empty-giver", slug: "empty-giver", title: "Alex’s Birthday List", forSelf: true, author }, relation: RELATIONS.giver, viewer: me, entries: [], ideas: [], removedCount: 0 },
+    view: { list: { id: "empty-giver", slug: "empty-giver", title: "Alex’s Birthday List", forSelf: true, author }, relation: RELATIONS.giver, viewer: me, entries: [], ideas: [], lastVisit: 0, removedCount: 0 },
   },
 ];
 

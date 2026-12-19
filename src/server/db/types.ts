@@ -107,6 +107,27 @@ export interface ClaimsTable {
   seen_content_at: number;
 }
 
+/**
+ * One line of the secret chat on a gift. "said" is something a person typed.
+ * The other two kinds are written by the app when someone says they are
+ * getting the gift, or changes their mind.
+ */
+export interface MessagesTable {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  kind: "said" | "getting" | "not_getting";
+  body: string;
+  created_at: number;
+}
+
+/** When each person last looked at each list, so what has been said since can be pointed out. */
+export interface ListVisitsTable {
+  list_id: string;
+  user_id: string;
+  seen_at: number;
+}
+
 export interface ImagesTable {
   id: string;
   mime: string;
@@ -142,6 +163,8 @@ export interface Database {
   list_access: ListAccessTable;
   entries: EntriesTable;
   claims: ClaimsTable;
+  messages: MessagesTable;
+  list_visits: ListVisitsTable;
   images: ImagesTable;
   link_previews: LinkPreviewsTable;
   meta: MetaTable;
