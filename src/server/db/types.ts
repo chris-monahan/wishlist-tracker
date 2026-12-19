@@ -91,18 +91,19 @@ export interface EntriesTable {
   added_by: string;
   /** 1 for an idea added by someone other than the author, hidden from a list's recipient. */
   suggestion: number;
-  /** Set when an entry is taken off the list while someone has it claimed. */
+  /** Set when an entry has been taken off its list but is being kept, so it can be put back. */
   removed_at: number | null;
   /** Changes only when the words or picture change, not when entries are reordered. */
   content_at: number;
   created_at: number;
 }
 
+/** One person saying they are getting one entry. Several people may say so about the same entry. */
 export interface ClaimsTable {
   entry_id: string;
   user_id: string;
   created_at: number;
-  /** The entry's content_at the claimer has most recently seen. */
+  /** The entry's content_at this person has most recently seen. */
   seen_content_at: number;
 }
 

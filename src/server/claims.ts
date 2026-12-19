@@ -1,56 +1,69 @@
+import type { Relation } from "@/lib/types";
 import { relationTo } from "./access";
 import { isUniqueViolation } from "./db";
-import type { Db, EntriesTable, ListsTable } from "./db/types";
+import type { Db, EntriesTable, ListsTable, Trx } from "./db/types";
 import { AppError, now } from "./util";
+
+// Saying you are getting something. It is not a lock: any number of people
+// can be getting the same gift, and it is left to them to sort out between
+// themselves. The code keeps the older word "claim" for one person's row.
 
 const GONE = "That’s no longer on the list.";
 
-// An entry a viewer may not see answers exactly like one that doesn't exist,
-// so nobody can find hidden ideas by guessing ids.
-async function entryForClaiming(db: Db, entryId: string, userId: string): Promise<{ entry: EntriesTable; list: ListsTable }> {
+/**
+ * The entry, for someone allowed to know who is getting what on its list.
+ * For anyone else it answers exactly like an entry that doesn't exist, so
+ * nobody can find hidden ideas by guessing ids.
+ */
+export async function entryForGiver(db: Db | Trx, entryId: string, userId: string): Promise<{ entry: EntriesTable; list: ListsTable; relation: Relation }> {
   const entry = await db.selectFrom("entries").selectAll().where("id", "=", entryId).executeTakeFirst();
   if (!entry) throw new AppError(404, GONE);
   const list = await db.selectFrom("lists").selectAll().where("id", "=", entry.list_id).executeTakeFirstOrThrow();
   const relation = await relationTo(db, list, userId);
-  if (relation.role === "recipient") {
-    // Refused before anything about the entry is checked, so the answer says nothing about claims.
-    throw new AppError(403, "You can’t claim from your own list.");
-  }
-  if (!relation.canClaim) throw new AppError(404, GONE);
-  return { entry, list };
+  // Refused before anything about the entry is looked at, so the answer says nothing about it.
+  if (relation.role === "recipient") throw new AppError(403, "That isn’t something you can do on your own list.");
+  if (!relation.seesClaims) throw new AppError(404, GONE);
+  return { entry, list, relation };
+}
+
+/** Removes entries for good, along with everything that hangs off them. */
+export async function destroyEntries(trx: Db | Trx, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  // Spelled out so it also holds on databases that don't enforce foreign keys.
+  await trx.deleteFrom("claims").where("entry_id", "in", ids).execute();
+  await trx.deleteFrom("entries").where("id", "in", ids).execute();
 }
 
 export async function claimEntry(db: Db, entryId: string, userId: string): Promise<void> {
-  const { entry } = await entryForClaiming(db, entryId, userId);
+  const { entry, relation } = await entryForGiver(db, entryId, userId);
+  if (!relation.canClaim) throw new AppError(404, GONE);
   if (entry.removed_at != null) throw new AppError(409, GONE);
-  if (entry.kind !== "gift") throw new AppError(400, "Only gifts can be claimed.");
+  if (entry.kind !== "gift") throw new AppError(400, "Only gifts can be picked out.");
   try {
-    // The table allows one claim per entry, so of two people claiming at the
-    // same moment exactly one insert succeeds.
     await db.insertInto("claims").values({ entry_id: entryId, user_id: userId, created_at: now(), seen_content_at: entry.content_at }).execute();
   } catch (e) {
+    // Already down as getting it: pressing twice changes nothing.
     if (!isUniqueViolation(e)) throw e;
-    const winner = await db
-      .selectFrom("claims")
-      .innerJoin("users", "users.id", "claims.user_id")
-      .select(["claims.user_id", "users.name"])
-      .where("claims.entry_id", "=", entryId)
-      .executeTakeFirst();
-    if (winner?.user_id === userId) return;
-    throw new AppError(409, `${winner?.name ?? "Someone else"} got there first.`);
   }
 }
 
 export async function unclaimEntry(db: Db, entryId: string, userId: string): Promise<void> {
-  const { entry } = await entryForClaiming(db, entryId, userId);
-  const result = await db.deleteFrom("claims").where("entry_id", "=", entryId).where("user_id", "=", userId).executeTakeFirst();
-  if (Number(result.numDeletedRows) === 0) throw new AppError(409, "That one isn’t yours to give back.");
-  // It was only being kept for this claimer.
-  if (entry.removed_at != null) await db.deleteFrom("entries").where("id", "=", entryId).execute();
+  const { entry } = await entryForGiver(db, entryId, userId);
+  await db.transaction().execute(async (trx) => {
+    const result = await trx.deleteFrom("claims").where("entry_id", "=", entryId).where("user_id", "=", userId).executeTakeFirst();
+    if (Number(result.numDeletedRows) === 0) throw new AppError(409, "You weren’t down as getting that.");
+    // A removed gift from the list itself is kept so its author can put it
+    // back. A removed idea has no such place to wait in; it was only being
+    // kept for the people getting it, and goes with the last of them.
+    if (entry.removed_at != null && entry.suggestion) {
+      const left = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", entryId).executeTakeFirst();
+      if (!left) await destroyEntries(trx, [entryId]);
+    }
+  });
 }
 
-/** Records that the claimer has seen the entry as it now reads. */
+/** Records that this person has seen the entry as it now reads. */
 export async function acknowledgeChange(db: Db, entryId: string, userId: string): Promise<void> {
-  const { entry } = await entryForClaiming(db, entryId, userId);
+  const { entry } = await entryForGiver(db, entryId, userId);
   await db.updateTable("claims").set({ seen_content_at: entry.content_at }).where("entry_id", "=", entryId).where("user_id", "=", userId).execute();
 }

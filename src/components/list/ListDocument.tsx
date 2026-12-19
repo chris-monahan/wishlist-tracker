@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ClaimView, EntryView, ListView } from "@/lib/types";
+import type { EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
+import { ListContext, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
-import { Entry, type ClaimActions } from "./Entry";
+import { Entry } from "./Entry";
 import { rememberPreviews } from "./Links";
-
-type Filter = "all" | "free" | "mine";
 
 interface Props {
   initial: ListView;
@@ -16,10 +15,9 @@ interface Props {
   offline?: boolean;
 }
 
-/** A whole list as one viewer sees it: written in place by its author, read and claimed from by everyone else. */
+/** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
 export function ListDocument({ initial, offline = false }: Props) {
   const [view, setView] = useState(initial);
-  const [filter, setFilter] = useState<Filter>("all");
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
   const { list, relation, viewer } = view;
@@ -58,9 +56,9 @@ export function ListDocument({ initial, offline = false }: Props) {
     return () => clearTimeout(timer);
   }, [problem]);
 
-  /* ---------- claiming ---------- */
+  /* ---------- saying you're getting something ---------- */
 
-  const actions = useMemo<ClaimActions>(() => {
+  const actions = useMemo<GiverActions>(() => {
     const change = (id: string, alter: (e: EntryView) => EntryView | null) =>
       setView((v) => {
         const apply = (entries: EntryView[]) => entries.flatMap((e) => (e.id === id ? (alter(e) ?? []) : e));
@@ -76,17 +74,27 @@ export function ListDocument({ initial, offline = false }: Props) {
       }
       await refresh();
     };
+    const others = (e: EntryView) => (e.getting ?? []).filter((p) => p.id !== viewer?.id);
     return {
-      claim: (id) => run(() => call("POST", `/api/entries/${id}/claim`), () => change(id, (e) => ({ ...e, claim: viewer && { by: viewer, mine: true, changed: false } }))),
-      unclaim: (id) => run(() => call("DELETE", `/api/entries/${id}/claim`), () => change(id, (e) => (e.removed ? null : { ...e, claim: null }))),
-      seen: (id) => run(() => call("POST", `/api/entries/${id}/seen`), () => change(id, (e) => ({ ...e, claim: e.claim && { ...e.claim, changed: false } }))),
+      claim: (id) => run(() => call("POST", `/api/entries/${id}/claim`), () => change(id, (e) => ({ ...e, getting: [...(viewer ? [viewer] : []), ...others(e)], mine: true, changed: false }))),
+      unclaim: (id) => run(() => call("DELETE", `/api/entries/${id}/claim`), () => change(id, (e) => (e.removed ? null : { ...e, getting: others(e), mine: false, changed: false }))),
+      seen: (id) => run(() => call("POST", `/api/entries/${id}/seen`), () => change(id, (e) => ({ ...e, changed: false }))),
     };
   }, [offline, refresh, viewer]);
 
-  const claims = useMemo(() => new Map<string, ClaimView | null>([...view.entries, ...view.ideas].map((e) => [e.id, e.claim ?? null])), [view]);
-
-  const shows = (e: EntryView): boolean => filter === "all" || (e.kind === "gift" && (filter === "free" ? !e.claim : Boolean(e.claim?.mine)));
-  const hiddenIds = useMemo(() => new Set([...view.entries, ...view.ideas].filter((e) => !shows(e)).map((e) => e.id)), [view, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const context = useMemo<ListContextValue>(
+    () => ({
+      relation,
+      viewerId: viewer?.id ?? null,
+      author,
+      forSelf: list.forSelf,
+      live: !offline && viewer != null,
+      offline,
+      actions,
+      status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
+    }),
+    [actions, author, list.forSelf, offline, relation, view.entries, view.ideas, viewer],
+  );
 
   /* ---------- the parts of the page ---------- */
 
@@ -94,11 +102,7 @@ export function ListDocument({ initial, offline = false }: Props) {
   const first = useRef(initial);
   const ownEntries = first.current.entries.filter((e) => !e.removed);
   const ownIdeas = first.current.ideas.filter((e) => e.suggestedBy?.id === viewer?.id && !e.removed);
-
-  const kept = view.entries.filter((e) => e.removed);
   const othersIdeas = view.ideas.filter((e) => e.suggestedBy?.id !== viewer?.id || e.removed);
-  const hasGifts = view.entries.some((e) => e.kind === "gift") || view.ideas.length > 0;
-  const nothingShown = filter !== "all" && [...view.entries, ...view.ideas].every((e) => !shows(e));
 
   const onProblem = useCallback((message: string) => setProblem(message), []);
   const onListState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, list: s })), []);
@@ -106,23 +110,21 @@ export function ListDocument({ initial, offline = false }: Props) {
   const states = Object.values(saving);
   const saveState: SaveState = states.includes("failed") ? "failed" : states.includes("saving") ? "saving" : "saved";
 
-  const entryProps = { relation, viewerId: viewer?.id ?? null, live: !offline && viewer != null, actions };
-
   return (
-    <>
+    <ListContext.Provider value={context}>
       <header className="head">
         {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onProblem={onProblem} /> : <h1>{list.title}</h1>}
         <div className="head-rule" />
         {relation.role === "recipient" && <p className="byline">This list is for you, so you won’t be shown who is getting what.</p>}
-        {relation.role === "keeper" && <p className="byline">You’re keeping this list for someone else, so you can see what has been claimed. So can everyone else who has joined.</p>}
+        {relation.role === "keeper" && <p className="byline">You’re keeping this list for someone else, so you can see who is getting what. So can everyone else who has joined.</p>}
         {relation.role === "giver" &&
           (list.forSelf ? (
             <p className="byline">
-              A list by {author}. {author} can’t see what’s been claimed.
+              A list by {author}. {author} can’t see who is getting what.
             </p>
           ) : (
             <p className="byline">
-              Kept by {author} for someone else. {author} can see what you claim.
+              Kept by {author} for someone else. {author} can see what you say you’re getting.
             </p>
           ))}
         {relation.role === "visitor" && <p className="byline">A list by {author}.</p>}
@@ -135,53 +137,19 @@ export function ListDocument({ initial, offline = false }: Props) {
             {!offline && <DeleteList title={list.title} url={url} onProblem={onProblem} />}
           </div>
         )}
-        {relation.seesClaims && hasGifts && (
-          <div className="filter" role="group" aria-label="Show">
-            {(
-              [
-                ["all", "Everything"],
-                ["free", "Still unclaimed"],
-                ["mine", "Claimed by you"],
-              ] as const
-            ).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
       </header>
 
       <section className={viewer ? "doc is-live" : "doc"} aria-label={list.title}>
         {relation.canEdit ? (
-          <>
-            <Editor
-              slug={list.slug}
-              scope="list"
-              initial={ownEntries}
-              relation={relation}
-              claims={claims}
-              actions={actions}
-              hiddenIds={hiddenIds}
-              allowNotes
-              invitation="Start typing to add a gift…"
-              offline={offline}
-              onState={onListState}
-              onProblem={onProblem}
-            />
-            {kept.map((e) => (
-              <Entry key={e.id} entry={e} hidden={!shows(e)} {...entryProps} />
-            ))}
-          </>
+          <Editor slug={list.slug} scope="list" initial={ownEntries} allowNotes invitation="Start typing to add a gift…" onState={onListState} onProblem={onProblem} />
         ) : (
           <>
             {view.entries.map((e) => (
-              <Entry key={e.id} entry={e} hidden={!shows(e)} {...entryProps} />
+              <Entry key={e.id} entry={e} />
             ))}
             {view.entries.length === 0 && <p className="empty">Nothing on the list yet.</p>}
           </>
         )}
-        {nothingShown && <p className="empty">Nothing to show here.</p>}
       </section>
 
       {relation.seesClaims && (relation.canSuggest || othersIdeas.length > 0) && (
@@ -192,23 +160,10 @@ export function ListDocument({ initial, offline = false }: Props) {
           </section>
           <section className="doc is-live" aria-label="Other ideas">
             {othersIdeas.map((e) => (
-              <Entry key={e.id} entry={e} hidden={!shows(e)} {...entryProps} />
+              <Entry key={e.id} entry={e} />
             ))}
             {relation.canSuggest && (
-              <Editor
-                slug={list.slug}
-                scope="ideas"
-                initial={ownIdeas}
-                relation={relation}
-                claims={claims}
-                actions={actions}
-                hiddenIds={hiddenIds}
-                allowNotes={false}
-                invitation="Start typing to add an idea of your own…"
-                offline={offline}
-                onState={onIdeasState}
-                onProblem={onProblem}
-              />
+              <Editor slug={list.slug} scope="ideas" initial={ownIdeas} allowNotes={false} invitation="Start typing to add an idea of your own…" onState={onIdeasState} onProblem={onProblem} />
             )}
           </section>
         </>
@@ -216,7 +171,7 @@ export function ListDocument({ initial, offline = false }: Props) {
 
       {relation.role === "visitor" && !viewer && (
         <footer className="cta">
-          <p>Sign in to claim things on this list, or to write one of your own.</p>
+          <p>Sign in to say what you’re getting from this list, or to write one of your own.</p>
           <Link className="btn berry" href={offline ? "#" : `/login?next=${encodeURIComponent(`/lists/${list.slug}`)}`}>
             Sign in
           </Link>
@@ -228,7 +183,7 @@ export function ListDocument({ initial, offline = false }: Props) {
           {problem}
         </p>
       )}
-    </>
+    </ListContext.Provider>
   );
 }
 

@@ -8,7 +8,7 @@ export interface Relation {
   role: Role;
   /** May change the list's own entries and title. */
   canEdit: boolean;
-  /** May see who has claimed what, and ideas added by others. */
+  /** May see who is getting what, and ideas added by others. */
   seesClaims: boolean;
   canClaim: boolean;
   /** May add ideas of their own to the list. */
@@ -30,13 +30,6 @@ export interface LinkPreview {
   fetched: boolean;
 }
 
-export interface ClaimView {
-  by: Person;
-  mine: boolean;
-  /** The entry's words or picture changed after this viewer claimed it. */
-  changed: boolean;
-}
-
 export type EntryKind = "gift" | "note";
 
 export interface EntryView {
@@ -46,10 +39,18 @@ export interface EntryView {
   body: string;
   image: string | null;
   links: LinkPreview[];
-  claim?: ClaimView | null;
+  /**
+   * Everyone who has said they are getting this, the viewer first if they are
+   * one of them. Absent for a viewer who may not know.
+   */
+  getting?: Person[];
+  /** The viewer is one of the people getting it. */
+  mine?: boolean;
+  /** The entry's words or picture changed after the viewer said they were getting it. */
+  changed?: boolean;
   /** Present on an idea added by someone other than the list's author. */
   suggestedBy?: Person;
-  /** Taken off the list after this viewer claimed it. */
+  /** Taken off the list while this viewer was getting it. */
   removed?: boolean;
 }
 
@@ -69,6 +70,16 @@ export interface ListView {
   entries: EntryView[];
   /** Ideas added by others. Empty for anyone who may not see them. */
   ideas: EntryView[];
+  /** How many gifts the author has taken off the list and could put back. Zero for anyone else. */
+  removedCount: number;
+}
+
+/** A gift taken off its list, as shown to the list's author. */
+export interface RemovedGift {
+  id: string;
+  title: string;
+  body: string;
+  image: string | null;
 }
 
 /** What the page sends back when a list's entries are saved. */

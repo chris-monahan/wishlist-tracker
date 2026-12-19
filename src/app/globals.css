@@ -50,14 +50,9 @@ main { flex: 1; }
 .head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: 13px/1.2 var(--sans); color: var(--mute); }
 .head-actions .state { padding: 4px 0; }
 
-.filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 22px; font: 500 13px/1 var(--sans); }
-.filter button { border: 0; background: none; padding: 5px 0; color: var(--mute); border-bottom: 1px solid transparent; }
-.filter button:hover { color: var(--ink); }
-.filter button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-
 /* ---- the list itself ---- */
-.doc { --gut: calc((100% - 480px) / 2); max-width: 880px; margin: 14px auto 0; padding: 0 20px 56px; }
-.entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 136px; column-gap: 20px; padding: 26px 10px 26px var(--gut); border-block: 1px solid transparent; transition: border-color 0.12s; scroll-margin-top: 20px; }
+.doc { --gut: calc((100% - 480px) / 2); max-width: 920px; margin: 14px auto 0; padding: 0 20px 56px; }
+.entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 10px 26px var(--gut); border-block: 1px solid transparent; transition: border-color 0.12s; scroll-margin-top: 20px; }
 .entry + .entry { margin-top: -1px; }
 .doc.is-live .entry:hover, .doc.is-live .entry:focus-within, .entry.is-active { border-color: var(--rule); }
 .entry.is-hidden { display: none; }
@@ -92,6 +87,7 @@ main { flex: 1; }
 /* who has claimed it */
 .entry-aside { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 2px; font-family: var(--sans); }
 .by { font-size: 11.5px; line-height: 1; color: var(--mute); letter-spacing: 0.02em; }
+.entry-aside .btn { padding: 9px 11px; font-size: 13px; white-space: nowrap; }
 .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1 var(--sans); padding: 7px 12px; border-radius: 4px; background: var(--pine-soft); color: var(--pine); }
 .tag.me { background: var(--pine); color: #fff; }
 .reveal { opacity: 0; transition: opacity 0.12s; }
@@ -122,7 +118,7 @@ textarea.note-text { white-space: pre-wrap; }
 @media (hover: none), (max-width: 760px) { .margin .touch-only { display: inline; } }
 
 /* ---- a second part of a list: ideas from other people ---- */
-.part { max-width: 880px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }
+.part { max-width: 920px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }
 .part h2 { margin: 0; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
 .part h2::before { content: ""; display: block; width: min(480px, 100%); height: 1px; background: var(--rule); margin: 0 auto 26px; }
 .part p { margin: 10px auto 0; max-width: 440px; font: 13px/1.5 var(--sans); color: var(--mute); }

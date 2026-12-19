@@ -117,11 +117,12 @@ const initial: Step = async (db, dialect) => {
   await index(db, dialect, "entries_list_idx", "entries", ["list_id", "position"]);
 
   await s.createTable("claims").ifNotExists()
-    // The primary key is what makes a second claim on the same entry impossible.
-    .addColumn("entry_id", ID, (c) => c.primaryKey().references("entries.id").onDelete("cascade"))
+    // One row for each person getting an entry. Any number of people may be getting the same one.
+    .addColumn("entry_id", ID, (c) => c.notNull().references("entries.id").onDelete("cascade"))
     .addColumn("user_id", ID, (c) => c.notNull().references("users.id").onDelete("cascade"))
     .addColumn("created_at", "bigint", (c) => c.notNull())
     .addColumn("seen_content_at", "bigint", (c) => c.notNull())
+    .addPrimaryKeyConstraint("claims_pk", ["entry_id", "user_id"])
     .execute();
   await index(db, dialect, "claims_user_idx", "claims", ["user_id"]);
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { relationFor } from "@/server/access";
 import { acknowledgeChange, claimEntry, unclaimEntry } from "@/server/claims";
-import { buildView, createList, deleteList, getListBySlug, listsFor, renameList, saveEntries, searchFor, type ListRow } from "@/server/lists";
+import { buildView, createList, deleteList, getListBySlug, listsFor, removedGifts, renameList, restoreEntry, saveEntries, searchFor, type ListRow } from "@/server/lists";
 import { gift, note, person, world, type World } from "./helpers";
 
 let w: World;
@@ -80,85 +80,146 @@ describe("writing a list", () => {
   });
 });
 
-describe("claiming on a list someone wrote for themselves", () => {
+describe("getting things from a list someone wrote for themselves", () => {
   const socks = gift("Socks");
-  const book = gift("A book");
+  const books = gift("Some books this year");
 
   beforeEach(async () => {
-    await saveEntries(w.db, adas, w.ada.id, "list", [socks, book]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, books]);
     await claimEntry(w.db, socks.id, w.ben.id);
   });
 
-  it("shows the claim to other givers", async () => {
+  it("shows other givers who is getting what", async () => {
     const view = (await buildView(w.db, adas, person(w.cleo)))!;
-    expect(view.entries[0].claim).toMatchObject({ by: { name: "Ben" }, mine: false });
-    expect(view.entries[1].claim).toBeNull();
+    expect(view.entries[0]).toMatchObject({ getting: [{ name: "Ben" }], mine: false });
+    expect(view.entries[1]).toMatchObject({ getting: [], mine: false });
   });
 
-  it("never sends the claim to the person the list is for", async () => {
+  it("lets several people get the same thing, and lists the viewer first", async () => {
+    await claimEntry(w.db, books.id, w.ben.id);
+    await claimEntry(w.db, books.id, w.cleo.id);
+    const forCleo = (await buildView(w.db, adas, person(w.cleo)))!;
+    expect(forCleo.entries[1]).toMatchObject({ getting: [{ name: "Cleo" }, { name: "Ben" }], mine: true });
+    const forBen = (await buildView(w.db, adas, person(w.ben)))!;
+    expect(forBen.entries[1]).toMatchObject({ getting: [{ name: "Ben" }, { name: "Cleo" }], mine: true });
+  });
+
+  it("takes saying so twice as saying so once", async () => {
+    await claimEntry(w.db, socks.id, w.ben.id);
+    expect((await buildView(w.db, adas, person(w.cleo)))!.entries[0].getting).toHaveLength(1);
+  });
+
+  it("never sends any of it to the person the list is for", async () => {
     const view = (await buildView(w.db, adas, person(w.ada)))!;
     expect(view.relation.role).toBe("recipient");
     expect(JSON.stringify(view)).not.toContain("Ben");
-    expect(view.entries.every((e) => !("claim" in e))).toBe(true);
+    expect(view.entries.every((e) => !("getting" in e) && !("mine" in e))).toBe(true);
   });
 
-  it("never sends the claim to someone who isn't signed in", async () => {
+  it("never sends any of it to someone who isn't signed in", async () => {
     const view = (await buildView(w.db, adas, null))!;
     expect(view.relation.role).toBe("visitor");
     expect(JSON.stringify(view)).not.toContain("Ben");
   });
 
-  it("stops the recipient claiming from their own list", async () => {
-    await expect(claimEntry(w.db, book.id, w.ada.id)).rejects.toMatchObject({ status: 403 });
+  it("stops the recipient from joining in on their own list", async () => {
+    await expect(claimEntry(w.db, books.id, w.ada.id)).rejects.toMatchObject({ status: 403 });
   });
 
-  it("gives a gift to whoever claims it first and tells the other who that was", async () => {
-    await expect(claimEntry(w.db, socks.id, w.cleo.id)).rejects.toMatchObject({ status: 409, message: "Ben got there first." });
-  });
-
-  it("only lets the claimer give it back", async () => {
-    await expect(unclaimEntry(w.db, socks.id, w.cleo.id)).rejects.toMatchObject({ status: 409 });
-    await unclaimEntry(w.db, socks.id, w.ben.id);
+  it("lets someone change their mind, without touching anyone else", async () => {
     await claimEntry(w.db, socks.id, w.cleo.id);
-    const view = (await buildView(w.db, adas, person(w.ben)))!;
-    expect(view.entries[0].claim).toMatchObject({ by: { name: "Cleo" } });
+    await unclaimEntry(w.db, socks.id, w.ben.id);
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ getting: [{ name: "Cleo" }], mine: false });
+    await expect(unclaimEntry(w.db, socks.id, w.ben.id)).rejects.toMatchObject({ status: 409 });
   });
 
-  it("does not let notes be claimed", async () => {
+  it("does not offer notes for getting", async () => {
     const aside = note("Sizes are UK.");
-    await saveEntries(w.db, adas, w.ada.id, "list", [socks, book, aside]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, books, aside]);
     await expect(claimEntry(w.db, aside.id, w.ben.id)).rejects.toMatchObject({ status: 400 });
   });
 
-  it("tells the claimer when the gift's wording changes, until they have seen it", async () => {
-    await saveEntries(w.db, adas, w.ada.id, "list", [{ ...socks, body: "Actually, size 11." }, book]);
-    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0].claim).toMatchObject({ changed: true });
-    expect((await buildView(w.db, adas, person(w.cleo)))!.entries[0].claim).toMatchObject({ changed: false });
+  it("tells someone getting a gift when its wording changes, until they have seen it", async () => {
+    await claimEntry(w.db, socks.id, w.cleo.id);
+    await saveEntries(w.db, adas, w.ada.id, "list", [{ ...socks, body: "Actually, size 11." }, books]);
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ changed: true });
     await acknowledgeChange(w.db, socks.id, w.ben.id);
-    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0].claim).toMatchObject({ changed: false });
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ changed: false });
+    // Each person is told separately.
+    expect((await buildView(w.db, adas, person(w.cleo)))!.entries[0]).toMatchObject({ changed: true });
   });
 
   it("does not count reordering as a change", async () => {
-    await saveEntries(w.db, adas, w.ada.id, "list", [book, socks]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [books, socks]);
     const view = (await buildView(w.db, adas, person(w.ben)))!;
-    expect(view.entries.map((e) => e.title)).toEqual(["A book", "Socks"]);
-    expect(view.entries[1].claim).toMatchObject({ changed: false });
+    expect(view.entries.map((e) => e.title)).toEqual(["Some books this year", "Socks"]);
+    expect(view.entries[1]).toMatchObject({ changed: false });
+  });
+});
+
+describe("taking a gift off a list", () => {
+  const socks = gift("Socks");
+  const books = gift("Some books this year");
+  const jigsaw = gift("A jigsaw");
+  const titles = async (viewer: Parameters<typeof person>[0]) => (await buildView(w.db, adas, person(viewer)))!.entries.map((e) => e.title);
+
+  beforeEach(async () => {
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, books, jigsaw]);
+    await claimEntry(w.db, books.id, w.ben.id);
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, jigsaw]);
   });
 
-  it("keeps a removed gift for its claimer alone, and lets them let go of it", async () => {
-    await saveEntries(w.db, adas, w.ada.id, "list", [book]);
-    expect((await buildView(w.db, adas, person(w.ada)))!.entries.map((e) => e.title)).toEqual(["A book"]);
-    expect((await buildView(w.db, adas, person(w.cleo)))!.entries.map((e) => e.title)).toEqual(["A book"]);
+  it("sets it aside for its author, who is told nothing of who was getting it", async () => {
+    const view = (await buildView(w.db, adas, person(w.ada)))!;
+    expect(view.entries.map((e) => e.title)).toEqual(["Socks", "A jigsaw"]);
+    expect(view.removedCount).toBe(1);
+    const removed = await removedGifts(w.db, adas, w.ada.id);
+    expect(removed.map((g) => g.title)).toEqual(["Some books this year"]);
+    expect(JSON.stringify(removed)).not.toContain("Ben");
+  });
+
+  it("keeps showing it to the people getting it, marked as removed, and to nobody else", async () => {
     const forBen = (await buildView(w.db, adas, person(w.ben)))!;
-    expect(forBen.entries.find((e) => e.title === "Socks")).toMatchObject({ removed: true, claim: { mine: true } });
-    await expect(claimEntry(w.db, socks.id, w.cleo.id)).rejects.toMatchObject({ status: 409 });
-    await unclaimEntry(w.db, socks.id, w.ben.id);
-    expect((await buildView(w.db, adas, person(w.ben)))!.entries.map((e) => e.title)).toEqual(["A book"]);
+    expect(forBen.entries.find((e) => e.title === "Some books this year")).toMatchObject({ removed: true, mine: true });
+    expect(forBen.removedCount).toBe(0);
+    expect(await titles(w.cleo)).toEqual(["Socks", "A jigsaw"]);
+    await expect(claimEntry(w.db, books.id, w.cleo.id)).rejects.toMatchObject({ status: 409 });
   });
 
-  it("simply deletes a removed gift nobody had claimed", async () => {
-    await saveEntries(w.db, adas, w.ada.id, "list", [socks]);
-    expect((await buildView(w.db, adas, person(w.ben)))!.entries.map((e) => e.title)).toEqual(["Socks"]);
+  it("puts it back where it was, with whoever was getting it still getting it", async () => {
+    await restoreEntry(w.db, adas, w.ada.id, books.id);
+    const forBen = (await buildView(w.db, adas, person(w.ben)))!;
+    expect(forBen.entries.map((e) => e.title)).toEqual(["Socks", "Some books this year", "A jigsaw"]);
+    expect(forBen.entries[1]).toMatchObject({ mine: true });
+    expect(forBen.entries[1].removed).toBeUndefined();
+    expect((await buildView(w.db, adas, person(w.ada)))!.removedCount).toBe(0);
+  });
+
+  it("can still be put back after the person getting it has let it go", async () => {
+    await unclaimEntry(w.db, books.id, w.ben.id);
+    expect(await titles(w.ben)).toEqual(["Socks", "A jigsaw"]);
+    await restoreEntry(w.db, adas, w.ada.id, books.id);
+    expect(await titles(w.cleo)).toEqual(["Socks", "Some books this year", "A jigsaw"]);
+  });
+
+  it("comes straight back if the author sends it again, which is how undo works", async () => {
+    await saveEntries(w.db, adas, w.ada.id, "list", [books, socks, jigsaw]);
+    expect(await titles(w.cleo)).toEqual(["Some books this year", "Socks", "A jigsaw"]);
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ mine: true });
+  });
+
+  it("is only for the author to see and undo", async () => {
+    await expect(removedGifts(w.db, adas, w.ben.id)).rejects.toMatchObject({ status: 404 });
+    await expect(restoreEntry(w.db, adas, w.ben.id, books.id)).rejects.toMatchObject({ status: 403 });
+    await expect(restoreEntry(w.db, adas, w.ada.id, socks.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("does not keep notes: a removed note is gone", async () => {
+    const aside = note("Nothing too big.");
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, aside, jigsaw]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [socks, jigsaw]);
+    expect(await removedGifts(w.db, adas, w.ada.id)).toHaveLength(1);
+    expect(await w.db.selectFrom("entries").select("id").where("id", "=", aside.id).execute()).toEqual([]);
   });
 });
 
@@ -170,11 +231,21 @@ describe("ideas added by others", () => {
     await saveEntries(w.db, adas, w.ben.id, "ideas", [scarf]);
   });
 
-  it("are shown to other givers with who suggested them, and can be claimed", async () => {
+  it("are shown to other givers with who suggested them, and can be got like anything else", async () => {
     await claimEntry(w.db, scarf.id, w.cleo.id);
     const view = (await buildView(w.db, adas, person(w.cleo)))!;
     expect(view.ideas).toHaveLength(1);
-    expect(view.ideas[0]).toMatchObject({ suggestedBy: { name: "Ben" }, claim: { mine: true } });
+    expect(view.ideas[0]).toMatchObject({ suggestedBy: { name: "Ben" }, mine: true });
+  });
+
+  it("are deleted when their adder removes them, unless someone else is getting them", async () => {
+    await claimEntry(w.db, scarf.id, w.cleo.id);
+    await saveEntries(w.db, adas, w.ben.id, "ideas", []);
+    expect((await buildView(w.db, adas, person(w.ben)))!.ideas).toEqual([]);
+    expect((await buildView(w.db, adas, person(w.cleo)))!.ideas[0]).toMatchObject({ removed: true, mine: true });
+    // It was only being kept for Cleo, and goes when she lets go.
+    await unclaimEntry(w.db, scarf.id, w.cleo.id);
+    expect(await w.db.selectFrom("entries").select("id").where("id", "=", scarf.id).execute()).toEqual([]);
   });
 
   it("never reach the person the list is for, or a visitor", async () => {
@@ -205,7 +276,7 @@ describe("ideas added by others", () => {
 });
 
 describe("a list kept for someone else", () => {
-  it("shows claims to its author and lets them claim", async () => {
+  it("shows its author who is getting what, and lets them join in", async () => {
     const forTheLittleOne = await createList(w.db, w.ada.id, { title: "Xmas for the little one", forSelf: false });
     const blocks = gift("Wooden blocks");
     const bear = gift("A bear");
@@ -214,13 +285,13 @@ describe("a list kept for someone else", () => {
     await claimEntry(w.db, bear.id, w.ada.id);
     const view = (await buildView(w.db, forTheLittleOne, person(w.ada)))!;
     expect(view.relation.role).toBe("keeper");
-    expect(view.entries.map((e) => e.claim?.by.name)).toEqual(["Ben", "Ada"]);
-    expect((await buildView(w.db, forTheLittleOne, null))!.entries.every((e) => !("claim" in e))).toBe(true);
+    expect(view.entries.map((e) => e.getting?.map((p) => p.name))).toEqual([["Ben"], ["Ada"]]);
+    expect((await buildView(w.db, forTheLittleOne, null))!.entries.every((e) => !("getting" in e))).toBe(true);
   });
 });
 
 describe("deleting a list", () => {
-  it("takes its entries and claims with it", async () => {
+  it("takes its entries, removed or not, and who was getting them with it", async () => {
     const socks = gift("Socks");
     await saveEntries(w.db, adas, w.ada.id, "list", [socks]);
     await claimEntry(w.db, socks.id, w.ben.id);

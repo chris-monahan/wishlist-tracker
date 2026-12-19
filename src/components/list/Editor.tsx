@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 import { extractLinks, randomId } from "@/lib/text";
-import type { ClaimView, EntryDraft, EntryKind, EntryView, Relation } from "@/lib/types";
+import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
 import { call, uploadPicture } from "./call";
-import { ClaimAside, ClaimNotices, type ClaimActions } from "./Entry";
+import { useList } from "./context";
+import { GettingAside, GettingNotices } from "./Entry";
 import { LinkCards, usePreviews } from "./Links";
 
 // A list is written like a page of a document: a run of blocks, each a gift
@@ -57,21 +58,16 @@ interface Props {
   /** "list" for the list's own entries; "ideas" for the writer's ideas on someone else's list. */
   scope: "list" | "ideas";
   initial: EntryView[];
-  relation: Relation;
-  /** The latest known claim on each entry, for writers who are allowed to see them. */
-  claims: Map<string, ClaimView | null>;
-  actions: ClaimActions;
   hiddenIds?: Set<string>;
   allowNotes: boolean;
   /** Shown in the empty gift at the end. */
   invitation: string;
-  /** Nothing leaves the page: used to show the editor off with made-up content. */
-  offline?: boolean;
   onState(state: SaveState): void;
   onProblem(message: string): void;
 }
 
-export function Editor({ slug, scope, initial, relation, claims, actions, hiddenIds, allowNotes, invitation, offline, onState, onProblem }: Props) {
+export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation, onState, onProblem }: Props) {
+  const { offline } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ id: string; field: FieldName; end: boolean; n: number } | null>(null);
@@ -330,13 +326,9 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
           active={activeId === b.id}
           draft={index === blocks.length - 1 && isBlank(b)}
           hidden={hiddenIds?.has(b.id) ?? false}
-          live={!offline}
           busyPicture={busyPicture === b.id}
           allowNotes={allowNotes}
           invitation={invitation}
-          relation={relation}
-          claim={claims.get(b.id)}
-          actions={actions}
           onActive={() => setActiveId(b.id)}
           onChange={(patch) => change(b.id, patch)}
           onKeys={(field) => keys(b, index, field)}
@@ -360,13 +352,9 @@ interface RowProps {
   active: boolean;
   draft: boolean;
   hidden: boolean;
-  live: boolean;
   busyPicture: boolean;
   allowNotes: boolean;
   invitation: string;
-  relation: Relation;
-  claim: ClaimView | null | undefined;
-  actions: ClaimActions;
   onActive(): void;
   onChange(patch: Partial<Block>): void;
   onKeys(field: FieldName): (e: KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -382,7 +370,10 @@ interface RowProps {
 /** One block being written. Laid out exactly as it will read, so nothing jumps when you stop typing. */
 function Row(p: RowProps) {
   const { block: b, active, draft } = p;
-  const previews = usePreviews(extractLinks(b.body), p.live);
+  const { live, status } = useList();
+  // Who is getting it, for a writer allowed to know. The words themselves are the editor's own.
+  const known = status.get(b.id);
+  const previews = usePreviews(extractLinks(b.body), live);
   const borrowable = b.kind === "gift" && !b.image ? previews.find((l) => l.image)?.image : undefined;
   const classes = ["entry", b.kind, active ? "is-active" : "", draft ? "is-draft" : "", p.hidden ? "is-hidden" : ""].filter(Boolean).join(" ");
   // Keeps the cursor where it is when something in the margin is pressed.
@@ -439,9 +430,9 @@ function Row(p: RowProps) {
           </div>
         )}
         <LinkCards previews={previews} />
-        <ClaimNotices id={b.id} claim={p.claim} actions={p.actions} />
+        {!draft && <GettingNotices entry={known} />}
       </div>
-      {b.kind === "gift" && !draft ? <ClaimAside id={b.id} claim={p.claim} relation={p.relation} actions={p.actions} /> : <div className="entry-aside" />}
+      {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
           <span className="moves">
