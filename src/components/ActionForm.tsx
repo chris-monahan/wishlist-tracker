@@ -24,12 +24,10 @@ interface Props {
   children?: ReactNode;
   /** Links shown beside the button. */
   aside?: ReactNode;
-  /** Use when several forms share a page, so each isn't its own page column. */
-  bare?: boolean;
 }
 
 /** One of the site's few plain forms. Shows what the server said beneath the fields. */
-export function ActionForm({ action, fields = [], hidden = {}, submit, prominent, children, aside, bare }: Props) {
+export function ActionForm({ action, fields = [], hidden = {}, submit, prominent, children, aside }: Props) {
   const [state, run, pending] = useActionState(action, null);
   // Submitted by hand so that what was typed stays put when the server says no.
   const submitForm = (e: FormEvent<HTMLFormElement>) => {
@@ -38,7 +36,7 @@ export function ActionForm({ action, fields = [], hidden = {}, submit, prominent
     startTransition(() => run(data));
   };
   return (
-    <form action={run} onSubmit={submitForm} className={bare ? undefined : "form"} style={bare ? { display: "grid", gap: 20 } : undefined}>
+    <form action={run} onSubmit={submitForm} className="form">
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

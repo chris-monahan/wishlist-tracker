@@ -58,6 +58,8 @@ export async function getListBySlug(db: Db | Trx, slug: string): Promise<ListRow
   return (await db.selectFrom("lists").selectAll().where("slug", "=", slug).executeTakeFirst()) ?? null;
 }
 
+const PREVIEW_LENGTH = 5;
+
 /** Every list this person wrote or has had shared with them. */
 export async function listsFor(db: Db, userId: string): Promise<ListSummary[]> {
   const rows = await db
@@ -87,16 +89,22 @@ export async function listsFor(db: Db, userId: string): Promise<ListSummary[]> {
     .execute();
   if (rows.length === 0) return [];
 
-  const counts = await db
+  const gifts = await db
     .selectFrom("entries")
-    .select(["list_id", (eb) => eb.fn.countAll<number>().as("n")])
+    .select(["list_id", "title"])
     .where("list_id", "in", rows.map((r) => r.id))
     .where("kind", "=", "gift")
     .where("suggestion", "=", 0)
     .where("removed_at", "is", null)
-    .groupBy("list_id")
+    .orderBy("position")
     .execute();
-  const giftCount = new Map(counts.map((c) => [c.list_id, Number(c.n)]));
+  const giftCount = new Map<string, number>();
+  const preview = new Map<string, string[]>();
+  for (const g of gifts) {
+    giftCount.set(g.list_id, (giftCount.get(g.list_id) ?? 0) + 1);
+    const names = preview.get(g.list_id) ?? [];
+    if (g.title && names.length < PREVIEW_LENGTH) preview.set(g.list_id, [...names, g.title]);
+  }
 
   return rows
     .map((r) => ({
@@ -106,6 +114,7 @@ export async function listsFor(db: Db, userId: string): Promise<ListSummary[]> {
       forSelf: r.for_self === 1,
       mine: r.author_id === userId,
       gifts: giftCount.get(r.id) ?? 0,
+      preview: preview.get(r.id) ?? [],
       created: r.created_at,
     }))
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.author.name.localeCompare(b.author.name) || a.created - b.created)

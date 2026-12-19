@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { joinAction } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
-import { PageHead, SiteStrip } from "@/components/SiteStrip";
+import { Slip } from "@/components/Slip";
 import { inviteIsValid } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { currentUser } from "@/server/session";
@@ -14,21 +14,15 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   if (await currentUser()) redirect("/");
   if (!(await inviteIsValid(await getDb(), token))) {
     return (
-      <main>
-        <SiteStrip user={null} />
-        <PageHead title="That link doesn’t work any more" />
+      <Slip user={null} title="That link doesn’t work any more">
         <div className="plain">
           <p>Ask whoever sent it for a new one. If you’ve already joined, you can <Link href="/login">sign in</Link>.</p>
         </div>
-      </main>
+      </Slip>
     );
   }
   return (
-    <main>
-      <SiteStrip user={null} />
-      <PageHead title="Join in">
-        <p className="byline">Make a wish list of your own, and see everyone else’s.</p>
-      </PageHead>
+    <Slip user={null} title="Join in" lead="Make a wish list of your own, and see everyone else’s.">
       <ActionForm
         action={joinAction}
         hidden={{ token }}
@@ -41,6 +35,6 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
         prominent
         aside={<Link href="/login">Already joined? Sign in</Link>}
       />
-    </main>
+    </Slip>
   );
 }

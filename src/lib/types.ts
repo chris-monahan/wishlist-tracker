@@ -80,6 +80,8 @@ export interface ListSummary {
   forSelf: boolean;
   mine: boolean;
   gifts: number;
+  /** The names of its first few gifts, to show it in miniature. */
+  preview: string[];
 }
 
 export interface ListView {

@@ -22,13 +22,3 @@ export function SiteStrip({ user, home = true, signInTo }: { user: SessionUser |
     </header>
   );
 }
-
-export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <header className="head">
-      <h1>{title}</h1>
-      <div className="head-rule" />
-      {children}
-    </header>
-  );
-}

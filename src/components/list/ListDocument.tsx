@@ -353,7 +353,7 @@ function CopyAddress({ path }: { path: string }) {
     <button
       type="button"
       className="textbtn"
-      title="Anyone you give the address to can read this list. Only people who have joined can claim from it."
+      title="Anyone you give the address to can read this list. Only people who have joined can say what they’re getting."
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(window.location.origin + path);
