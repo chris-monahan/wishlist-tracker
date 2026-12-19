@@ -60,7 +60,10 @@ interface Props {
   /** "list" for the list's own entries; "ideas" for the writer's ideas on someone else's list. */
   scope: "list" | "ideas";
   initial: EntryView[];
-  hiddenIds?: Set<string>;
+  /** Show only the gifts, leaving the notes between them out of sight. */
+  hideNotes?: boolean;
+  /** Told whether anything written here is a note. */
+  onHasNotes?(has: boolean): void;
   allowNotes: boolean;
   /** Shown in the empty gift at the end. */
   invitation: string;
@@ -72,7 +75,7 @@ interface Props {
   onProblem(message: string): void;
 }
 
-export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
+export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
   const { offline } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -149,6 +152,9 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
       void save(true);
     };
   }, [save]);
+
+  const hasNotes = blocks.some((b) => b.kind === "note" && !isBlank(b));
+  useEffect(() => onHasNotes?.(hasNotes), [hasNotes, onHasNotes]);
 
   /* ---------- where the cursor is ---------- */
 
@@ -298,8 +304,11 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
         if (!isDraft) focus(b.id, "body");
         return;
       }
-      // Enter on an empty last line ends this entry and starts the next.
-      if (atEnd && (el.value === "" || el.value.endsWith("\n"))) {
+      // Enter on an empty last line ends this entry and starts the next. A note
+      // is allowed one blank line, to start a new paragraph, and ends at a second.
+      const lineIsEmpty = el.value === "" || el.value.endsWith("\n");
+      const ends = b.kind === "note" ? el.value === "" || el.value.endsWith("\n\n") : lineIsEmpty;
+      if (atEnd && ends) {
         e.preventDefault();
         if (el.value !== "") change(b.id, { body: el.value.replace(/\n+$/, "") });
         if (!(b.kind === "note" && isBlank(b))) continueBelow(index);
@@ -344,7 +353,7 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
           count={blocks.length}
           active={activeId === b.id}
           draft={index === blocks.length - 1 && isBlank(b)}
-          hidden={hiddenIds?.has(b.id) ?? false}
+          hidden={Boolean(hideNotes) && b.kind === "note" && activeId !== b.id}
           busyPicture={busyPicture === b.id}
           allowNotes={allowNotes}
           invitation={invitation}

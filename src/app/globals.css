@@ -50,6 +50,11 @@ main { flex: 1; }
 .head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: 13px/1.2 var(--sans); color: var(--mute); }
 .head-actions .state { padding: 4px 0; }
 
+.switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 20px; font: 500 13px/1 var(--sans); }
+.switch button { border: 0; background: none; padding: 5px 0; color: var(--mute); border-bottom: 1px solid transparent; }
+.switch button:hover { color: var(--ink); }
+.switch button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+
 /* ---- the list itself ---- */
 .doc { --gut: calc((100% - 480px) / 2); max-width: 920px; margin: 14px auto 0; padding: 0 20px 56px; }
 .entry { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 16px 26px var(--gut); scroll-margin-top: 20px; }

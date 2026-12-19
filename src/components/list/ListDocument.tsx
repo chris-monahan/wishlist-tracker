@@ -19,12 +19,25 @@ interface Props {
 
 const NO_CHATS: Record<string, ChatMessage[]> = {};
 
+type Show = "all" | "gifts";
+const SHOW_KEY = "wishlist.show";
+
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
 export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS }: Props) {
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
   const [removedCount, setRemovedCount] = useState(initial.removedCount);
+  // Whether to show the notes between the gifts. Remembered in this browser only.
+  const [show, setShow] = useState<Show>("all");
+  const [writtenNotes, setWrittenNotes] = useState(() => initial.entries.some((e) => e.kind === "note"));
+  useEffect(() => {
+    if (!offline && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
+  }, [offline]);
+  const choose = (next: Show) => {
+    setShow(next);
+    if (!offline) window.localStorage.setItem(SHOW_KEY, next);
+  };
   const [undo, setUndo] = useState<{ text: string; undo(): void } | null>(null);
   const { list, relation, viewer } = view;
   const author = list.author.name;
@@ -149,6 +162,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const onProblem = useCallback((message: string) => setProblem(message), []);
   const onListState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, list: s })), []);
   const onIdeasState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, ideas: s })), []);
+  const onHasNotes = useCallback((has: boolean) => setWrittenNotes(has), []);
+  const hasNotes = relation.canEdit ? writtenNotes : view.entries.some((e) => e.kind === "note");
   const onSaved = useCallback((result: { removed: number }) => setRemovedCount(result.removed), []);
   const onRemoved = useCallback((what: { text: string; undo(): void }) => setUndo(what), []);
   const states = Object.values(saving);
@@ -186,6 +201,16 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             {!offline && <DeleteList title={list.title} url={url} onProblem={onProblem} />}
           </div>
         )}
+        {hasNotes && (
+          <div className="switch" role="group" aria-label="What to show">
+            <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>
+              Gifts and notes
+            </button>
+            <button type="button" aria-pressed={show === "gifts"} onClick={() => choose("gifts")}>
+              Just the gifts
+            </button>
+          </div>
+        )}
       </header>
 
       <section className={viewer ? "doc is-live" : "doc"} aria-label={list.title}>
@@ -195,6 +220,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             scope="list"
             initial={ownEntries}
             allowNotes
+            hideNotes={show === "gifts"}
+            onHasNotes={onHasNotes}
             invitation="Start typing to add a gift…"
             onState={onListState}
             onSaved={onSaved}
@@ -204,7 +231,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
         ) : (
           <>
             {view.entries.map((e) => (
-              <Entry key={e.id} entry={e} />
+              <Entry key={e.id} entry={e} hidden={show === "gifts" && e.kind === "note"} />
             ))}
             {view.entries.length === 0 && <p className="empty">Nothing on the list yet.</p>}
           </>
