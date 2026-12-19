@@ -6,6 +6,7 @@ import { randomId } from "@/lib/text";
 import { COFFEE_SVG, LAMP_SVG } from "@/lib/samples";
 import type { EntryDraft } from "@/lib/types";
 import { currentInvite, joinWithInvite, needsSetup, setUp } from "@/server/auth";
+import { say } from "@/server/chat";
 import { claimEntry } from "@/server/claims";
 import { getHandle } from "@/server/db";
 import { createList, getListBySlug, listsFor, saveEntries } from "@/server/lists";
@@ -52,17 +53,27 @@ async function main() {
 
   const knife = gift("A proper chef’s knife", "My current one struggles with warm butter. About 20cm, nothing fancy. I’d rather have one decent knife than a block of mediocre ones.");
   const socks = gift("Wool walking socks", "Size 10. You can never have enough. Any colour that isn’t white.\nhttps://www.example.com/socks/merino-hiker\nhttps://www.example.org/outdoor/socks");
-  const chrisList = await firstList(chris.id);
-  await saveEntries(db, chrisList, chris.id, "list", [
-    knife,
-    note("Small things are best this year. We’re short on cupboards."),
+  const books = gift("Some books this year", "Surprise me. I like history, science fiction, and anything with a map in the front. https://www.example.com/books/maps");
+  const jigsaw = gift("A jigsaw for the table");
+  const rest = [
+    note("Small things are best this year. We’re short on cupboards.\n\nAnd nothing that needs dusting, please."),
     gift("Pour-over coffee set", "A dripper and a glass jug. I already have a grinder and far too many mugs.", coffee),
     socks,
-    gift("Something to read", "Surprise me. I like history, science fiction, and anything with a map in the front. https://www.example.com/books/maps"),
+    books,
+    gift("More board games", "Ones that work with two players."),
     gift("This lamp", "https://www.example.net/lighting/desk-lamp", lamp),
-    gift("A jigsaw for the table"),
-  ]);
+  ];
+  const chrisList = await firstList(chris.id);
+  await saveEntries(db, chrisList, chris.id, "list", [knife, ...rest, jigsaw]);
+  // Taken off again, to show where removed gifts wait to be put back.
+  await saveEntries(db, chrisList, chris.id, "list", [knife, ...rest]);
   await claimEntry(db, knife.id, claude.id);
+  // Several people can be getting the same thing, and can sort it out between them.
+  await claimEntry(db, books.id, claude.id);
+  await say(db, books.id, claude.id, "I’ll get the new one about the history of maps.");
+  await claimEntry(db, books.id, sandra.id);
+  await say(db, books.id, sandra.id, "Then I’ll go for fiction. Has he read any Le Guin?");
+  await say(db, books.id, claude.id, "Don’t think so. Good shout.");
   await saveEntries(db, chrisList, sandra.id, "ideas", [gift("A new washbag", "His has a hole in it and he’ll never replace it himself.")]);
 
   const scarf = gift("A long scarf", "Something warm for the walk to the station.");

@@ -1,7 +1,7 @@
 import { ListDocument } from "@/components/list/ListDocument";
 import { asDataUri, COFFEE_SVG, LAMP_SVG } from "@/lib/samples";
 import { extractLinks, hostOf } from "@/lib/text";
-import type { EntryView, LinkPreview, ListView, Person, Relation, Role } from "@/lib/types";
+import type { ChatMessage, EntryView, LinkPreview, ListView, Person, Relation, Role } from "@/lib/types";
 
 // Every combination of the parts an entry can have, shown in each way a list
 // can be seen. Nothing here is real or saved: it is for checking by eye that
@@ -47,7 +47,7 @@ const PARTS: Part[] = [
   { title: "A very long title that runs on and on, to show how a heading wraps when someone gets carried away naming the thing they want" },
   { body: "A description with no title above it, which can happen if someone clears the first line." },
   { image: coffee },
-  { kind: "note", body: "A note between gifts. Nobody can claim it; it’s just something the writer wanted to say." },
+  { kind: "note", body: "A note between gifts. It isn’t something to give; it’s just something the writer wanted to say." },
   { kind: "note", body: `A longer note, with a link in it (${D}) and a second paragraph.\n\nSmall things are best this year. We’re short on cupboards.` },
 ];
 
@@ -69,7 +69,7 @@ function entries(prefix: string, getting: Record<number, Getting> = {}): EntryVi
       body,
       image: p.image ?? null,
       links: extractLinks(body).map((url) => ({ url, host: hostOf(url), title: null, site: null, image: null, fetched: true, ...PREVIEWS[url] })),
-      ...(prefix === "own" || prefix === "visitor" || p.kind === "note" ? {} : (getting[i] ?? nobody)),
+      ...(prefix === "own" || prefix === "visitor" || p.kind === "note" ? {} : { ...(getting[i] ?? nobody), chat: CHATTED[i] ?? { said: 0, newest: 0 } }),
     };
   });
 }
@@ -91,6 +91,28 @@ const GETTING: Record<number, Getting> = {
   6: { getting: [me], mine: true, changed: true },
   9: { getting: [other, third, { id: "fourth", name: "Jo" }], mine: false, changed: false },
 };
+
+/** Which sample gifts have something said about them: one with news, one already read. */
+const CHATTED: Record<number, { said: number; newest: number }> = { 1: { said: 1, newest: 1 }, 5: { said: 3, newest: 0 } };
+
+const said = (id: string, by: Person, body: string, minutesAgo: number): ChatMessage => ({ id, kind: "said", by, mine: by === me, body, at: Date.now() - minutesAgo * 60_000 });
+const event = (id: string, by: Person, kind: "getting" | "not_getting", minutesAgo: number): ChatMessage => ({ id, kind, by, mine: by === me, body: "", at: Date.now() - minutesAgo * 60_000 });
+
+/** Made-up conversations for the gifts above, keyed by the entry they belong to. */
+function chats(prefix: string): Record<string, ChatMessage[]> {
+  return {
+    [`${prefix}-entry-01`]: [event("a1", other, "getting", 3000), said("a2", other, "Ordered it this morning. Should arrive by the 20th.", 2990)],
+    [`${prefix}-entry-05`]: [
+      event("b1", other, "getting", 5000),
+      said("b2", other, "I’ll get the blue one unless anyone objects.", 4990),
+      event("b3", third, "getting", 4000),
+      event("b4", third, "not_getting", 3900),
+      event("b5", me, "getting", 200),
+      said("b6", me, "Then I’ll get the green, so they’re a pair.", 190),
+      said("b7", other, "Perfect.\nShall we wrap them together?", 45),
+    ],
+  };
+}
 
 const idea = (prefix: string, n: number, by: Person, title: string, getting: Getting): EntryView => ({
   id: `${prefix}-idea-${n}`,
@@ -117,7 +139,7 @@ const removed = (prefix: string): EntryView => ({
 const VIEWS: { label: string; view: ListView }[] = [
   {
     label: "Your own list, as you write it. Click into anything to change it.",
-    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [], lastVisit: 0, removedCount: 0 },
+    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [], lastVisit: 0, removedCount: 2 },
   },
   {
     label: "Someone else’s list, when you’re signed in",
@@ -165,7 +187,7 @@ export default function SpecimenPage() {
       {VIEWS.map(({ label, view }) => (
         <div key={view.list.id}>
           <p className="spec-label">{label}</p>
-          <ListDocument initial={view} offline />
+          <ListDocument initial={view} offline sampleChats={chats(view.list.id)} />
         </div>
       ))}
     </main>
