@@ -52,11 +52,12 @@ main { flex: 1; }
 
 /* ---- the list itself ---- */
 .doc { --gut: calc((100% - 480px) / 2); max-width: 920px; margin: 14px auto 0; padding: 0 20px 56px; }
-.entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 10px 26px var(--gut); border-block: 1px solid transparent; transition: border-color 0.12s; scroll-margin-top: 20px; }
-.entry + .entry { margin-top: -1px; }
-.doc.is-live .entry:hover, .doc.is-live .entry:focus-within, .entry.is-active { border-color: var(--rule); }
+.entry { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 16px 26px var(--gut); scroll-margin-top: 20px; }
 .entry.is-hidden { display: none; }
-.entry:target { border-color: var(--ink); }
+/* Pointing at an entry lays a faint wash behind it, from its text across to the column on the right. */
+.entry::before { content: ""; position: absolute; z-index: -1; inset: 8px 0 8px calc(var(--gut) - 16px); border-radius: 12px; background: rgb(37 34 28 / 0.045); opacity: 0; transition: opacity 0.12s; }
+.entry:hover::before, .entry:target::before { opacity: 1; }
+@media (hover: none) { .entry:hover:not(:target)::before { opacity: 0; } }
 
 .entry-body { display: flex; gap: 22px; align-items: flex-start; }
 .entry-text { flex: 1; min-width: 0; max-width: 400px; }
@@ -127,20 +128,22 @@ textarea.note-text { white-space: pre-wrap; }
 .entry.is-draft:not(.is-active) { padding-block: 18px; }
 .draft-hint { margin: 8px 0 0; font: 12.5px/1.3 var(--sans); color: var(--mute); }
 
-/* notes in the margin: what you can do to the entry you're in */
-.margin { position: absolute; top: 28px; left: 0; width: calc(var(--gut) - 22px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.margin button { border: 0; background: none; padding: 3px 0; font: 500 12.5px/1.2 var(--sans); color: var(--mute); text-align: right; }
-.margin button:hover:not(:disabled) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.margin button:disabled { opacity: 0.35; cursor: default; }
-.margin button.danger:hover { color: var(--berry); }
-.margin .moves { display: flex; gap: 10px; }
-.margin .moves button { font-size: 15px; padding: 0 2px 2px; }
-.inserter { position: absolute; top: -13px; left: calc(var(--gut) - 40px); width: 26px; height: 26px; display: grid; place-items: center; padding: 0 0 2px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--mute); font: 400 17px/1 var(--sans); opacity: 0; transition: opacity 0.12s; z-index: 1; }
+/* in the margin beside the entry being written: what can be done to it */
+.margin { position: absolute; top: 22px; left: 0; width: calc(var(--gut) - 26px); display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
+.iconbtn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--mute); }
+.iconbtn:hover:not(:disabled), .iconbtn[aria-expanded="true"] { background: var(--field); color: var(--ink); }
+.iconbtn.danger:hover { color: var(--berry); }
+.iconbtn:disabled { opacity: 0.3; cursor: default; }
+.margin .touch-only { display: none; }
+@media (hover: none), (max-width: 760px) { .margin .touch-only { display: grid; } }
+.more { position: relative; display: inline-flex; }
+.menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: grid; min-width: 190px; padding: 5px; border: 1px solid var(--chip-line); border-radius: 9px; background: var(--chip); box-shadow: 0 8px 24px rgb(37 34 28 / 0.14); }
+.menu button { border: 0; border-radius: 5px; background: none; padding: 8px 10px; text-align: left; white-space: nowrap; font: 500 13.5px/1.2 var(--sans); color: var(--ink); }
+.menu button:hover, .menu button:focus-visible { background: var(--field); outline: 0; }
+.inserter { position: absolute; top: -13px; left: calc(var(--gut) - 44px); width: 26px; height: 26px; display: grid; place-items: center; padding: 0 0 2px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--mute); font: 400 17px/1 var(--sans); opacity: 0; transition: opacity 0.12s; z-index: 1; }
 .entry:hover > .inserter, .inserter:focus-visible { opacity: 1; }
 .inserter:hover { color: var(--ink); border-color: var(--ink); }
 @media (hover: none) { .inserter { display: none; } }
-.margin .touch-only { display: none; }
-@media (hover: none), (max-width: 760px) { .margin .touch-only { display: inline; } }
 
 /* ---- a second part of a list: ideas from other people ---- */
 .part { max-width: 920px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }
@@ -150,6 +153,7 @@ textarea.note-text { white-space: pre-wrap; }
 .part + .doc { margin-top: 6px; }
 .empty { padding: 26px 10px 0 var(--gut); color: var(--mute); font-style: italic; margin: 0; }
 
+.flash button { margin-left: 14px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 13.5px/1.35 var(--sans); box-shadow: 0 6px 24px rgb(37 34 28 / 0.25); }
 
 .cta { position: sticky; bottom: 0; text-align: center; padding: 22px 20px 26px; background: var(--paper); border-top: 1px solid var(--ink); }
@@ -209,14 +213,17 @@ textarea.note-text { white-space: pre-wrap; }
   .site { padding-top: 10px; }
   .head { padding-top: 22px; }
   .doc { --gut: 0px; padding-inline: 18px; }
-  .entry { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+  .entry { grid-template-columns: minmax(0, 1fr); }
   .entry-body { flex-wrap: wrap; }
   .entry-text { flex-basis: 100%; max-width: none; }
   .entry-pic { width: min(280px, 100%); }
   .entry-aside { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 16px; padding-top: 0; }
   .entry-aside:empty { display: none; }
-  .margin { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; padding-top: 10px; border-top: 1px dotted var(--rule); }
-  .margin button { padding: 6px 0; font-size: 13px; }
+  .entry { padding: 22px 0; }
+  .entry::before { inset: 6px -12px; }
+  .margin { position: static; width: auto; justify-content: flex-start; gap: 6px; margin-top: 12px; }
+  .iconbtn { width: 36px; height: 36px; }
+  .menu { right: auto; left: 0; }
   .inserter { display: none; }
   .empty { padding-left: 0; }
   .cta { padding: 14px 18px 16px; }
@@ -224,3 +231,10 @@ textarea.note-text { white-space: pre-wrap; }
   .group-label { margin-top: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- gifts taken off a list, waiting to be put back ---- */
+.banner { margin: 14px 0 0; padding: 9px 20px; background: var(--field); text-align: center; font: 500 13px/1.4 var(--sans); color: var(--text); }
+.banner a { color: var(--ink); }
+.set-aside .entry-title, .set-aside .entry-desc { color: var(--mute); }
+.set-aside .entry-pic { opacity: 0.55; }
+.set-aside .entry::before { display: none; }

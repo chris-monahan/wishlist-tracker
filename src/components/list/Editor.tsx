@@ -7,6 +7,7 @@ import { call, uploadPicture } from "./call";
 import { ChatLine } from "./Chat";
 import { useList } from "./context";
 import { GettingAside, GettingNotices } from "./Entry";
+import { IconButton, MoreMenu, type MenuItem } from "./Icon";
 import { LinkCards, usePreviews } from "./Links";
 
 // A list is written like a page of a document: a run of blocks, each a gift
@@ -64,10 +65,14 @@ interface Props {
   /** Shown in the empty gift at the end. */
   invitation: string;
   onState(state: SaveState): void;
+  /** Told after each save how many gifts are now set aside from the list. */
+  onSaved?(result: { removed: number }): void;
+  /** Told when something is removed, with the way to bring it back. */
+  onRemoved?(what: { text: string; undo(): void }): void;
   onProblem(message: string): void;
 }
 
-export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation, onState, onProblem }: Props) {
+export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
   const { offline } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -106,9 +111,10 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
       inFlight.current = true;
       onState("saving");
       try {
-        await call("PUT", `/api/lists/${slug}/entries`, { scope, entries }, leaving);
+        const result = await call<{ removed: number }>("PUT", `/api/lists/${slug}/entries`, { scope, entries }, leaving);
         sent.current = payload;
         onState("saved");
+        onSaved?.(result);
       } catch (e) {
         onState("failed");
         onProblem(e instanceof Error ? e.message : "That couldn’t be saved.");
@@ -118,7 +124,7 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
       }
       if (JSON.stringify(written(latest.current)) !== sent.current && !timer.current) timer.current = setTimeout(() => void save(), 300);
     },
-    [offline, onProblem, onState, scope, slug],
+    [offline, onProblem, onSaved, onState, scope, slug],
   );
 
   useEffect(() => {
@@ -205,9 +211,21 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
   };
 
   const remove = (index: number) => {
+    const gone = blocks[index];
     const before = blocks[index - 1];
     const after = blocks[index + 1];
     setBlocks((bs) => withDraft(bs.filter((_, i) => i !== index)));
+    if (gone && !isBlank(gone)) {
+      onRemoved?.({
+        text: gone.kind === "note" ? "Note removed." : gone.title ? `“${gone.title}” removed.` : "Gift removed.",
+        // Goes back where it was, or as near as the list now allows. Sending
+        // it again is also what tells the server to bring it back.
+        undo: () => {
+          setBlocks((bs) => (bs.some((b) => b.id === gone.id) ? bs : withDraft([...bs.slice(0, Math.min(index, bs.length - 1)), gone, ...bs.slice(Math.min(index, bs.length - 1))])));
+          focus(gone.id, gone.kind === "gift" ? "title" : "body");
+        },
+      });
+    }
     if (before) focus(before.id, before.kind === "gift" && !before.body ? "title" : "body");
     else if (after) focus(after.id, "title", false);
     else setActiveId(null);
@@ -336,6 +354,7 @@ export function Editor({ slug, scope, initial, hiddenIds, allowNotes, invitation
           onPaste={pastePicture(b)}
           onInsertAbove={() => insertAt(index)}
           onInsertBelow={() => continueBelow(index)}
+          onRefocus={() => focus(b.id, b.kind === "gift" ? "title" : "body")}
           onMove={(by) => move(index, by)}
           onRemove={() => remove(index)}
           onSwitchKind={() => switchKind(b)}
@@ -362,6 +381,8 @@ interface RowProps {
   onPaste(e: ClipboardEvent<HTMLTextAreaElement>): void;
   onInsertAbove(): void;
   onInsertBelow(): void;
+  /** Puts the cursor back in this entry's text. */
+  onRefocus(): void;
   onMove(by: 1 | -1): void;
   onRemove(): void;
   onSwitchKind(): void;
@@ -377,6 +398,15 @@ function Row(p: RowProps) {
   const previews = usePreviews(extractLinks(b.body), live);
   const borrowable = b.kind === "gift" && !b.image ? previews.find((l) => l.image)?.image : undefined;
   const classes = ["entry", b.kind, active ? "is-active" : "", draft ? "is-draft" : "", p.hidden ? "is-hidden" : ""].filter(Boolean).join(" ");
+  // The less common things to do to an entry, written out in words in its menu.
+  const menu: MenuItem[] = [];
+  if (b.kind === "gift") {
+    menu.push({ label: p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture", run: p.onChoosePicture });
+    if (borrowable) menu.push({ label: "Use the link’s picture", run: () => p.onChange({ image: borrowable }) });
+    if (b.image) menu.push({ label: "Remove picture", run: () => p.onChange({ image: null }) });
+  }
+  if (p.allowNotes) menu.push({ label: b.kind === "gift" ? "Make it a note" : "Make it a gift", run: p.onSwitchKind });
+
   // Keeps the cursor where it is when something in the margin is pressed.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
@@ -437,40 +467,11 @@ function Row(p: RowProps) {
       {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
-          <span className="moves">
-            <button type="button" title="Move up" aria-label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)}>
-              ↑
-            </button>
-            <button type="button" title="Move down" aria-label="Move down" disabled={p.index >= p.count - 2} onClick={() => p.onMove(1)}>
-              ↓
-            </button>
-          </span>
-          {b.kind === "gift" && (
-            <button type="button" disabled={p.busyPicture} onClick={p.onChoosePicture}>
-              {p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture"}
-            </button>
-          )}
-          {borrowable && (
-            <button type="button" onClick={() => p.onChange({ image: borrowable })}>
-              Use the link’s picture
-            </button>
-          )}
-          {b.image && (
-            <button type="button" onClick={() => p.onChange({ image: null })}>
-              Remove picture
-            </button>
-          )}
-          {p.allowNotes && (
-            <button type="button" onClick={p.onSwitchKind}>
-              {b.kind === "gift" ? "Make it a note" : "Make it a gift"}
-            </button>
-          )}
-          <button type="button" className="touch-only" onClick={p.onInsertBelow}>
-            Add one below
-          </button>
-          <button type="button" className="danger" onClick={p.onRemove}>
-            Remove
-          </button>
+          <IconButton icon="up" label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)} />
+          <IconButton icon="down" label="Move down" disabled={p.index >= p.count - 2} onClick={() => p.onMove(1)} />
+          <IconButton icon="plus" label="Add one below" className="touch-only" onClick={p.onInsertBelow} />
+          <MoreMenu items={menu} onLeave={p.onRefocus} />
+          <IconButton icon="trash" label="Remove" className="danger" onClick={p.onRemove} />
         </div>
       )}
     </article>

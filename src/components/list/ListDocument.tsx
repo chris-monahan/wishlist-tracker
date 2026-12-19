@@ -24,6 +24,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
+  const [removedCount, setRemovedCount] = useState(initial.removedCount);
+  const [undo, setUndo] = useState<{ text: string; undo(): void } | null>(null);
   const { list, relation, viewer } = view;
   const author = list.author.name;
   const url = `/api/lists/${list.slug}`;
@@ -59,6 +61,13 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
     const timer = setTimeout(() => setProblem(null), 5000);
     return () => clearTimeout(timer);
   }, [problem]);
+
+  // The offer to undo a removal is only made for a short while.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 9000);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   /* ---------- the secret chats ---------- */
 
@@ -140,6 +149,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const onProblem = useCallback((message: string) => setProblem(message), []);
   const onListState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, list: s })), []);
   const onIdeasState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, ideas: s })), []);
+  const onSaved = useCallback((result: { removed: number }) => setRemovedCount(result.removed), []);
+  const onRemoved = useCallback((what: { text: string; undo(): void }) => setUndo(what), []);
   const states = Object.values(saving);
   const saveState: SaveState = states.includes("failed") ? "failed" : states.includes("saving") ? "saving" : "saved";
 
@@ -167,6 +178,11 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
               {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}
             </span>
             <CopyAddress path={`/lists/${list.slug}`} />
+            {removedCount > 0 && (
+              <Link className="textbtn" href={offline ? "#" : `/lists/${list.slug}/removed`}>
+                Removed gifts · {removedCount}
+              </Link>
+            )}
             {!offline && <DeleteList title={list.title} url={url} onProblem={onProblem} />}
           </div>
         )}
@@ -174,7 +190,17 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 
       <section className={viewer ? "doc is-live" : "doc"} aria-label={list.title}>
         {relation.canEdit ? (
-          <Editor slug={list.slug} scope="list" initial={ownEntries} allowNotes invitation="Start typing to add a gift…" onState={onListState} onProblem={onProblem} />
+          <Editor
+            slug={list.slug}
+            scope="list"
+            initial={ownEntries}
+            allowNotes
+            invitation="Start typing to add a gift…"
+            onState={onListState}
+            onSaved={onSaved}
+            onRemoved={onRemoved}
+            onProblem={onProblem}
+          />
         ) : (
           <>
             {view.entries.map((e) => (
@@ -196,7 +222,16 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
               <Entry key={e.id} entry={e} />
             ))}
             {relation.canSuggest && (
-              <Editor slug={list.slug} scope="ideas" initial={ownIdeas} allowNotes={false} invitation="Start typing to add an idea of your own…" onState={onIdeasState} onProblem={onProblem} />
+              <Editor
+                slug={list.slug}
+                scope="ideas"
+                initial={ownIdeas}
+                allowNotes={false}
+                invitation="Start typing to add an idea of your own…"
+                onState={onIdeasState}
+                onRemoved={onRemoved}
+                onProblem={onProblem}
+              />
             )}
           </section>
         </>
@@ -211,10 +246,25 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
         </footer>
       )}
 
-      {problem && (
+      {problem ? (
         <p className="flash" role="alert">
           {problem}
         </p>
+      ) : (
+        undo && (
+          <p className="flash" role="status">
+            {undo.text}
+            <button
+              type="button"
+              onClick={() => {
+                undo.undo();
+                setUndo(null);
+              }}
+            >
+              Undo
+            </button>
+          </p>
+        )
       )}
     </ListContext.Provider>
   );
