@@ -202,7 +202,8 @@ with everyone who was getting it and everything said about it.
 A removed idea is not deleted on the spot. It is kept out of sight for two
 days, and only then deleted, by a clearing-out that runs once a day. The app
 is small and among family, and it is better to err on the side of deleting
-less.
+less. No page brings a removed idea back after its moment to undo has
+passed, but whoever runs the site can put it back within those two days.
 
 ### Lists kept for someone else
 

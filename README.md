@@ -59,7 +59,9 @@ All settings are environment variables, described in
   printed to the server's log instead, which is enough for local use.
 - **Address.** `SITE_URL` is the address used in emailed links.
 - **Looking after the site.** `CRON_SECRET` lets the host's schedule run the
-  daily clearing-out described under [Looking after it](#looking-after-it).
+  daily clearing-out, and `ADMIN_SECRET` lets whoever runs the site put back
+  what someone removed. Both are described under
+  [Looking after it](#looking-after-it).
 
 ## Deploying
 
@@ -70,7 +72,8 @@ database:
    environment variables (and `MYSQL_SSL=true` if the database requires it).
 2. Set the `SMTP_*` values and `SITE_URL`.
 3. Set `CRON_SECRET` to a long random string, so the daily clearing-out can
-   run. The schedule itself is in [vercel.json](vercel.json).
+   run. The schedule itself is in [vercel.json](vercel.json). Set
+   `ADMIN_SECRET` to another, to be able to put things back for people.
 4. Deploy, visit the site, and make the first account.
 
 A deployment refuses to start without `DATABASE_URL`, because a file on a
@@ -87,6 +90,26 @@ does no harm: the next one picks up whatever is due. Nothing else is ever
 deleted this way. A gift taken off a list by its author is kept until the
 list itself is deleted.
 
+**Putting back what someone removed.** Whoever holds `ADMIN_SECRET` can put
+back everything of one kind that a person has removed and that is still
+kept, by sending `POST /api/restore` with the secret as a bearer token:
+
+```sh
+curl -X POST https://your-site.example/api/restore \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H "Content-Type: application/json" \
+  --data '{"entity": "giftSuggestions", "user": "someone@example.com"}'
+```
+
+- `entity` is `gifts`, for gifts taken off the lists that person wrote, or
+  `giftSuggestions`, for ideas they took off other people's lists.
+- `user` is the person's id or their email address.
+
+The answer lists what was put back and anything that could not be, with the
+reason. Everything comes back with whoever was getting it and whatever was
+said about it. A removed idea can only be put back within its 48 hours. The
+same secret also works for running the clearing-out by hand.
+
 ## How it is put together
 
 | Where                 | What                                                              |
@@ -94,7 +117,7 @@ list itself is deleted.
 | `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, who is getting what, the secret chat |
 | `src/server/access.ts`| The one place that decides what a viewer is to a list             |
 | `src/server/pdf/`     | A list laid out as a PDF, with the font files it carries          |
-| `src/server/upkeep.ts`| What is done to the site from outside its pages: the daily clearing-out |
+| `src/server/upkeep.ts`| What is done to the site from outside its pages: the daily clearing-out, and putting back what someone removed |
 | `src/server/db/`      | The tables, and the choice between MySQL and SQLite               |
 | `src/app/`            | Pages, and the small endpoints the pages call                     |
 | `src/components/list/`| The list page: the editor, an entry as read, the chat, link cards |

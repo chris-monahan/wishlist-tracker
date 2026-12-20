@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { say } from "@/server/chat";
+import { messagesFor, say } from "@/server/chat";
 import { claimEntry, unclaimEntry } from "@/server/claims";
-import { buildView, getListBySlug, listsFor, REMOVED_IDEA_KEPT_FOR, saveEntries, type ListRow } from "@/server/lists";
-import { clearOut, holdsSecret } from "@/server/upkeep";
-import { gift, person, world, type World } from "./helpers";
+import { buildView, getListBySlug, listsFor, MAX_ENTRIES, REMOVED_IDEA_KEPT_FOR, saveEntries, type ListRow } from "@/server/lists";
+import { clearOut, holdsSecret, restoreRemoved } from "@/server/upkeep";
+import { gift, note, person, world, type World } from "./helpers";
 
 let w: World;
 let adas: ListRow;
@@ -76,6 +76,69 @@ describe("the regular clearing-out", () => {
     vi.setSystemTime(Date.now() + 30 * 24 * HOUR);
     expect(await clearOut(w.db)).toEqual({ ideas: 0 });
     expect(await rowsOf("entries")).toBe(1);
+  });
+});
+
+describe("putting back what someone removed", () => {
+  it("returns the gifts taken off the lists a person wrote, with who was getting them", async () => {
+    const scarf = gift("A scarf");
+    const mug = gift("A mug");
+    const book = gift("A book");
+    await saveEntries(w.db, adas, w.ada.id, "list", [scarf, note("A note that will not come back."), mug, book]);
+    await claimEntry(w.db, scarf.id, w.ben.id);
+    await saveEntries(w.db, adas, w.ada.id, "list", [book]);
+    const bens = await ownList(w.ben.id);
+    await saveEntries(w.db, bens, w.ben.id, "list", [gift("Ben’s own")]);
+    await saveEntries(w.db, bens, w.ben.id, "list", []);
+
+    const done = await restoreRemoved(w.db, "gifts", "ADA@example.test");
+    expect(done.user).toEqual({ id: w.ada.id, name: "Ada" });
+    expect(done.restored.map((r) => r.title).sort()).toEqual(["A mug", "A scarf"]);
+    expect(done.restored[0].list).toBe(adas.slug);
+    expect(done.skipped).toEqual([]);
+
+    const view = (await buildView(w.db, adas, person(w.ben)))!;
+    // Each goes back as near as it can to where it was; the note between them is gone for good.
+    expect(view.entries.map((e) => e.title).sort()).toEqual(["A book", "A mug", "A scarf"]);
+    expect(view.entries.find((e) => e.title === "A scarf")!.getting!.map((p) => p.name)).toEqual(["Ben"]);
+    // Somebody else's removed gift is left where it was.
+    expect((await buildView(w.db, bens, person(w.ben)))!.removedCount).toBe(1);
+  });
+
+  it("returns the ideas a person took off other people’s lists, by id as well as by email address", async () => {
+    const washbag = gift("A washbag");
+    await saveEntries(w.db, adas, w.ben.id, "ideas", [washbag]);
+    await claimEntry(w.db, washbag.id, w.ben.id);
+    await say(w.db, washbag.id, w.cleo.id, "Good idea.");
+    await saveEntries(w.db, adas, w.ben.id, "ideas", []);
+    await saveEntries(w.db, adas, w.cleo.id, "ideas", [gift("Cleo’s idea")]);
+    await saveEntries(w.db, adas, w.cleo.id, "ideas", []);
+
+    const done = await restoreRemoved(w.db, "giftSuggestions", w.ben.id);
+    expect(done.restored.map((r) => r.title)).toEqual(["A washbag"]);
+    const [back] = (await buildView(w.db, adas, person(w.ben)))!.ideas;
+    expect(back).toMatchObject({ title: "A washbag", mine: true, chat: { said: 1 } });
+    expect(back.removed).toBeUndefined();
+    expect(await messagesFor(w.db, washbag.id, w.cleo.id)).toHaveLength(2);
+    // Nothing of Ben's is left to put back, and Cleo's stays removed.
+    expect((await restoreRemoved(w.db, "giftSuggestions", "ben@example.test")).restored).toEqual([]);
+  });
+
+  it("says what it could not put back, and why", async () => {
+    const spare = gift("One too many");
+    const full = Array.from({ length: MAX_ENTRIES - 1 }, (_, i) => gift(`Gift ${i + 1}`));
+    await saveEntries(w.db, adas, w.ada.id, "list", [spare, ...full]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [...full, gift("The last there is room for")]);
+    const done = await restoreRemoved(w.db, "gifts", w.ada.id);
+    expect(done.restored).toEqual([]);
+    expect(done.skipped).toMatchObject([{ title: "One too many", why: expect.stringContaining("full") }]);
+  });
+
+  it("refuses a kind of thing it doesn’t know, and a person who isn’t there", async () => {
+    await expect(restoreRemoved(w.db, "lists", w.ada.id)).rejects.toMatchObject({ status: 400 });
+    await expect(restoreRemoved(w.db, "gifts", "")).rejects.toMatchObject({ status: 400 });
+    await expect(restoreRemoved(w.db, "gifts", "nobody@example.test")).rejects.toMatchObject({ status: 404 });
+    await expect(restoreRemoved(w.db, "gifts", "no-such-id")).rejects.toMatchObject({ status: 404 });
   });
 });
 
