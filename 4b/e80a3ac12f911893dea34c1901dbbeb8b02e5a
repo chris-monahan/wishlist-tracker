@@ -1,0 +1,29 @@
+src/app/api/restore/route.ts
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 1-9
+.env.example
+  s_10e0d1aab9512c::t_c63610b6a7f5c4 34-37
+README.md
+  s_10e0d1aab9512c::t_9421b9e9a88c17 62-64,75-76,93-112,120
+docs/design.md
+  s_10e0d1aab9512c::t_1debb61ec6ef2c 205-206
+src/server/upkeep.ts
+  s_10e0d1aab9512c::t_33f5af4bcf3be2 4-5,8-9,49-112
+tests/upkeep.test.ts
+  s_10e0d1aab9512c::t_76b968d9c01974 2,4-6,82-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4be80a3ac12f911893dea34c1901dbbeb8b02e5a",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
