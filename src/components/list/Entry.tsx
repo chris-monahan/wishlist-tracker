@@ -95,14 +95,19 @@ export function GettingNotices({ entry }: { entry: EntryView | undefined }) {
   );
 }
 
-/** Stands where notes have been hidden, and brings them back when pressed. */
-export function HiddenNotes({ count, onShow }: { count: number; onShow(): void }) {
-  if (count === 0) return null;
+/** A faint line standing where something has been hidden. It says what, and brings it back when pressed. */
+export function HiddenLine({ label, title, onShow }: { label: string; title: string; onShow(): void }) {
   return (
-    <button type="button" className="notes-hidden" title="Show notes" onClick={onShow}>
-      <span>{count === 1 ? "1 note hidden" : `${count} notes hidden`}</span>
+    <button type="button" className="hidden-line" title={title} onClick={onShow}>
+      <span>{label}</span>
     </button>
   );
+}
+
+/** Stands where notes have been hidden. */
+export function HiddenNotes({ count, onShow }: { count: number; onShow(): void }) {
+  if (count === 0) return null;
+  return <HiddenLine label={count === 1 ? "1 note hidden" : `${count} notes hidden`} title="Show notes" onShow={onShow} />;
 }
 
 /** One entry as everyone but its writer sees it. */

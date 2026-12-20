@@ -226,6 +226,13 @@ It is for the thing you know they would love and would never ask for. Like
 everything else here it is understated: an ordinary gift, quietly marked as
 someone's suggestion.
 
+The ideas sit together after the list's own gifts, on a ground of their
+own. A giver who would sooner not see them, to read the list as its writer
+wrote it or to choose something without being steered, can fold them away.
+Their heading stays, with a line saying how many are hidden, and pressing
+that line brings them back. The choice is each reader's own and kept in
+their browser, as with hidden notes.
+
 Whoever added an idea can take it off again, and that takes them off it
 too. If someone else is getting it, they are told it has gone and it stays
 in front of them until they let go. Undoing the removal brings back the idea

@@ -9,7 +9,7 @@ import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
 import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
-import { Entry, HiddenNotes } from "./Entry";
+import { Entry, HiddenLine, HiddenNotes } from "./Entry";
 import { Flourish, HollyRule } from "./Festive";
 import { rememberPreviews } from "./Links";
 
@@ -29,6 +29,7 @@ const NO_CHATS: Record<string, ChatMessage[]> = {};
 
 type Show = "all" | "gifts";
 const SHOW_KEY = "wishlist.show";
+const IDEAS_KEY = "wishlist.ideas";
 
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
 export function ListDocument({ initial, textSize = "regular", festive = false, offline = false, sampleChats = NO_CHATS }: Props) {
@@ -60,6 +61,26 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
     // Only what was on the list when the page arrived matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline]);
+  // Whether the ideas other people have added are folded away. Remembered in this browser only.
+  const [ideasHidden, setIdeasHidden] = useState(false);
+  useEffect(() => {
+    if (offline) return;
+    // Someone sent straight to an idea is shown the ideas for this visit, as with a note.
+    const arriveAtIdea = () => {
+      const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (!target?.closest(".ideas-band")) return false;
+      setIdeasHidden(false);
+      requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+      return true;
+    };
+    if (!arriveAtIdea() && window.localStorage.getItem(IDEAS_KEY) === "hidden") setIdeasHidden(true);
+    window.addEventListener("hashchange", arriveAtIdea);
+    return () => window.removeEventListener("hashchange", arriveAtIdea);
+  }, [offline]);
+  const hideIdeas = (hide: boolean) => {
+    setIdeasHidden(hide);
+    if (!offline) window.localStorage.setItem(IDEAS_KEY, hide ? "hidden" : "shown");
+  };
   const choose = (next: Show) => {
     setShow(next);
     if (!offline) window.localStorage.setItem(SHOW_KEY, next);
@@ -362,12 +383,22 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
 
       {relation.seesClaims && (relation.canSuggest || othersIdeas.length > 0) && (
         // Set on a ground of its own: this part is the givers', not the author's.
-        <div className="ideas-band">
+        <div className={ideasHidden ? "ideas-band is-folded" : "ideas-band"}>
           <section className="part">
             <h2>Other ideas</h2>
-            <p>{list.forSelf ? `Secret suggestions from others. ${author} won’t see these.` : "Suggestions from others. Everyone who has joined can see these."}</p>
+            {ideasHidden ? (
+              <HiddenLine label={view.ideas.length === 0 ? "Hidden" : view.ideas.length === 1 ? "1 idea hidden" : `${view.ideas.length} ideas hidden`} title="Show other ideas" onShow={() => hideIdeas(false)} />
+            ) : (
+              <p>
+                {list.forSelf ? `Secret suggestions from others. ${author} won’t see these.` : "Suggestions from others. Everyone who has joined can see these."}{" "}
+                <button type="button" className="textbtn" aria-label="Hide other ideas" onClick={() => hideIdeas(true)}>
+                  Hide
+                </button>
+              </p>
+            )}
           </section>
-          <section className="doc is-live" aria-label="Other ideas">
+          {/* Kept on the page while hidden, so an idea half written is not lost by hiding it. */}
+          <section className="doc is-live" aria-label="Other ideas" hidden={ideasHidden}>
             {othersIdeas.map((e) => (
               <Entry key={e.id} entry={e} />
             ))}
