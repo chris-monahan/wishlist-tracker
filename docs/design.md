@@ -116,6 +116,26 @@ The same list looks slightly different depending on who is looking.
 - **The recipient**, looking at their own list, sees what they wrote and can
   change it. They see nothing about who is getting what.
 
+### A list as a file
+
+Anyone who can read a list can save it as a PDF, to keep or to print. A file
+travels: it can be forwarded, left on a table, or end up in front of the
+person the list is for. So the file is the same for whoever makes it, and
+holds only what the author wrote: the gifts and the notes. It never says who
+is getting what, and never includes other people's ideas or the secret chat.
+
+The file is laid out for paper rather than printed from the web page, so it
+comes out the same on every device. It keeps the typeface and single column
+of the list page, keeps each gift whole on one page, and is dated the day it
+was made.
+
+Some things are left out because a PDF cannot hold them well:
+
+- **Emoji**, and any other character the typeface has no shape for.
+- **Pictures kept on other sites.** A gift's own uploaded picture is
+  included; one borrowed from a link is not, and neither are the small
+  pictures on link cards. Links are shown as their title and site.
+
 ## Saying what you're getting
 
 A giver marks a gift to tell the others "I'm getting this".
@@ -259,6 +279,7 @@ is a matter of revealing it.
 - A place for members to browse every list
 - Reading a list with just its gifts
 - Putting back a gift that was removed
+- Saving a list as a PDF
 
 **Wanted, after the heart of it works**
 

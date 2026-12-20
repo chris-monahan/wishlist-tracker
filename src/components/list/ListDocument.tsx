@@ -215,20 +215,30 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             </p>
           ))}
         {relation.role === "visitor" && <p className="byline">A list by {author}.</p>}
-        {relation.canEdit && (
-          <div className="head-actions">
-            <span className="state" role="status">
-              {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}
-            </span>
-            <CopyAddress path={`/lists/${list.slug}`} />
-            {removedCount > 0 && (
-              <Link className="textbtn" href={offline ? "#" : `/lists/${list.slug}/removed`}>
-                Removed gifts · {removedCount}
-              </Link>
-            )}
-            {!offline && <DeleteList title={list.title} url={url} onProblem={onProblem} />}
-          </div>
-        )}
+        <div className="head-actions">
+          {relation.canEdit && (
+            <>
+              <span className="state" role="status">
+                {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}
+              </span>
+              <CopyAddress path={`/lists/${list.slug}`} />
+            </>
+          )}
+          {/* A plain link, so the browser saves the file rather than opening a page. */}
+          <a className="textbtn" href={offline ? "#" : `/lists/${list.slug}/pdf`} title="The gifts and notes on this list, as a file to keep or print.">
+            Save as PDF
+          </a>
+          {relation.canEdit && (
+            <>
+              {removedCount > 0 && (
+                <Link className="textbtn" href={offline ? "#" : `/lists/${list.slug}/removed`}>
+                  Removed gifts · {removedCount}
+                </Link>
+              )}
+              {!offline && <DeleteList title={list.title} url={url} onProblem={onProblem} />}
+            </>
+          )}
+        </div>
         {hasNotes && (
           <div className="switch" role="group" aria-label="What to show">
             <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>

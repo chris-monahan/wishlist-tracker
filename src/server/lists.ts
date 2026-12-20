@@ -1,5 +1,5 @@
 import { extractLinks, ID_PATTERN, slugify } from "@/lib/text";
-import type { EntryDraft, EntryView, ListSummary, ListView, Person, RemovedGift } from "@/lib/types";
+import type { EntryDraft, EntryView, ListSummary, ListView, PaperList, Person, RemovedGift } from "@/lib/types";
 import { everyoneGroupId, relationTo } from "./access";
 import { chatSummaries, lastVisit } from "./chat";
 import { destroyEntries } from "./claims";
@@ -276,6 +276,34 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
     ideas,
     lastVisit: relation.seesClaims && viewer ? await lastVisit(db, list.id, viewer.id) : 0,
     removedCount,
+  };
+}
+
+/**
+ * A list as it goes on paper. A file can end up in front of anyone, the
+ * person the list is for included, so this is the same for whoever asks: the
+ * list's own gifts and notes. Who is getting what, other people's ideas and
+ * the secret chat are never read here.
+ */
+export async function paperList(db: Db, list: ListRow, viewerId: string | null): Promise<PaperList | null> {
+  const relation = await relationTo(db, list, viewerId);
+  if (relation.role === "none") return null;
+  const author = await db.selectFrom("users").select("name").where("id", "=", list.author_id).executeTakeFirstOrThrow();
+  const rows = await db
+    .selectFrom("entries")
+    .select(["kind", "title", "body", "image"])
+    .where("list_id", "=", list.id)
+    .where("suggestion", "=", 0)
+    .where("removed_at", "is", null)
+    .orderBy("position")
+    .orderBy("created_at")
+    .execute();
+  const previews = await previewsFor(db, rows.flatMap((r) => extractLinks(r.body)));
+  return {
+    title: list.title,
+    author: author.name,
+    forSelf: list.for_self === 1,
+    entries: rows.map((r) => ({ kind: r.kind, title: r.title, body: r.body, image: r.image, links: extractLinks(r.body).map((url) => previews.get(url)!) })),
   };
 }
 

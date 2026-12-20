@@ -78,6 +78,7 @@ serverless host does not last.
 | --------------------- | ----------------------------------------------------------------- |
 | `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, who is getting what, the secret chat |
 | `src/server/access.ts`| The one place that decides what a viewer is to a list             |
+| `src/server/pdf/`     | A list laid out as a PDF, with the font files it carries          |
 | `src/server/db/`      | The tables, and the choice between MySQL and SQLite               |
 | `src/app/`            | Pages, and the small endpoints the pages call                     |
 | `src/components/list/`| The list page: the editor, an entry as read, the chat, link cards |
@@ -90,7 +91,8 @@ Two things are worth knowing before changing anything:
 - **Who sees what is decided on the server.** `buildView` in
   `src/server/lists.ts` leaves who is getting what, the secret chat, and
   ideas added by others, out of what is sent to anyone who must not see
-  them. Nothing is hidden in the page.
+  them. Nothing is hidden in the page. A PDF of a list is built by
+  `paperList` instead, which reads none of those things for anyone.
 - **"Claim" is the code's word, not the site's.** One person saying they
   are getting one gift is a row in `claims`. The pages never use the word,
   because a gift can be got by several people.

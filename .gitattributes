@@ -2,3 +2,5 @@
 # whatever machine it is edited on. Without this, files drift between the two
 # kinds and show up in diffs as changed on every line.
 * text=auto eol=lf
+# Font files are not text.
+*.woff binary

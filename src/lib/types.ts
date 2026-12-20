@@ -97,6 +97,14 @@ export interface ListView {
   removedCount: number;
 }
 
+/** A list as it goes on paper: its own gifts and notes, the same for whoever asks. */
+export interface PaperList {
+  title: string;
+  author: string;
+  forSelf: boolean;
+  entries: Pick<EntryView, "kind" | "title" | "body" | "image" | "links">[];
+}
+
 /** A gift taken off its list, as shown to the list's author. */
 export interface RemovedGift {
   id: string;
