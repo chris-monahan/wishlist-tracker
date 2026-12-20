@@ -1,0 +1,38 @@
+src/lib/runs.ts
+  s_10e0d1aab9512c::t_8163c1514ac949 1-11
+src/app/globals.css
+  s_10e0d1aab9512c::t_ae0434faa8e25f 366
+  s_10e0d1aab9512c::t_d78230866657c8 68-71,87-91
+docs/design.md
+  s_10e0d1aab9512c::t_8163c1514ac949 81-83
+src/components/list/Editor.tsx
+  s_10e0d1aab9512c::t_75284f7ce2f256 4
+  s_10e0d1aab9512c::t_d78230866657c8 3,259-260,459
+  s_10e0d1aab9512c::t_dc814c8596fd2c 436-458
+  s_10e0d1aab9512c::t_8163c1514ac949 11
+  s_10e0d1aab9512c::t_ee5f008514288c 68-69,83,435
+src/components/list/Entry.tsx
+  s_10e0d1aab9512c::t_ee5f008514288c 98-107
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_8163c1514ac949 5,11,347
+  s_10e0d1aab9512c::t_ee5f008514288c 4,53-56,59-60,259,312-315,335,345-346,348-349
+tests/text.test.ts
+  s_10e0d1aab9512c::t_8163c1514ac949 2,40-54
+  s_10e0d1aab9512c::t_c50cc5c08fc53e 55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9cda17882e0f3ba1be4d99cd0c91ce921cb2c03",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
