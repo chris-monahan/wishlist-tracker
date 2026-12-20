@@ -216,10 +216,19 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
     else insertAt(index + 1);
   };
 
+  // With the notes put out of sight, the editor works as if they weren't
+  // there: moving and removing go by the gifts that can be seen.
+  const unseen = (b: Block | undefined) => Boolean(hideNotes) && b?.kind === "note";
+  const seenFrom = (index: number, by: 1 | -1): number => {
+    let at = index + by;
+    while (unseen(blocks[at])) at += by;
+    return at;
+  };
+
   const remove = (index: number) => {
     const gone = blocks[index];
-    const before = blocks[index - 1];
-    const after = blocks[index + 1];
+    const before = blocks[seenFrom(index, -1)];
+    const after = blocks[seenFrom(index, 1)];
     setBlocks((bs) => withDraft(bs.filter((_, i) => i !== index)));
     if (gone && !isBlank(gone)) {
       onRemoved?.({
@@ -237,8 +246,14 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
     else setActiveId(null);
   };
 
+  // The last block is the empty one waiting to be written in, which stays last.
+  const canMove = (index: number, by: 1 | -1): boolean => {
+    const to = seenFrom(index, by);
+    return to >= 0 && to < blocks.length - 1;
+  };
   const move = (index: number, by: 1 | -1) => {
-    const to = index + by;
+    if (!canMove(index, by)) return;
+    const to = seenFrom(index, by);
     setBlocks((bs) => {
       if (to < 0 || to >= bs.length) return bs;
       const next = [...bs];
@@ -349,13 +364,13 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
         <Row
           key={b.id}
           block={b}
-          index={index}
-          count={blocks.length}
+          canMoveUp={canMove(index, -1)}
+          canMoveDown={canMove(index, 1)}
           active={activeId === b.id}
           draft={index === blocks.length - 1 && isBlank(b)}
           hidden={Boolean(hideNotes) && b.kind === "note" && activeId !== b.id}
           busyPicture={busyPicture === b.id}
-          allowNotes={allowNotes}
+          allowNotes={allowNotes && !hideNotes}
           invitation={invitation}
           onActive={() => setActiveId(b.id)}
           onChange={(patch) => change(b.id, patch)}
@@ -376,8 +391,8 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
 
 interface RowProps {
   block: Block;
-  index: number;
-  count: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   active: boolean;
   draft: boolean;
   hidden: boolean;
@@ -477,8 +492,8 @@ function Row(p: RowProps) {
       {!draft && <ChatPanel entry={known} />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
-          <IconButton icon="up" label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)} />
-          <IconButton icon="down" label="Move down" disabled={p.index >= p.count - 2} onClick={() => p.onMove(1)} />
+          <IconButton icon="up" label="Move up" disabled={!p.canMoveUp} onClick={() => p.onMove(-1)} />
+          <IconButton icon="down" label="Move down" disabled={!p.canMoveDown} onClick={() => p.onMove(1)} />
           <IconButton icon="plus" label="Add one below" className="touch-only" onClick={p.onInsertBelow} />
           <MoreMenu items={menu} onLeave={p.onRefocus} />
           <IconButton icon="trash" label="Remove" className="danger" onClick={p.onRemove} />
