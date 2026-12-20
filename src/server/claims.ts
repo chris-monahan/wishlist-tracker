@@ -88,8 +88,9 @@ export async function unclaimEntry(db: Db, entryId: string, userId: string): Pro
     // A removed gift from the list itself is kept so its author can put it
     // back. A removed idea has no such place to wait in; it was only being
     // kept for the people getting it, and goes with the last of them.
+    // Whoever added the idea doesn't count: taking it off took them off it.
     if (entry.removed_at != null && entry.suggestion) {
-      const left = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", entryId).executeTakeFirst();
+      const left = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", entryId).where("user_id", "!=", entry.added_by).executeTakeFirst();
       if (!left) await destroyEntries(trx, [entryId]);
     }
   });

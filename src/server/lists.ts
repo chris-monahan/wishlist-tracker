@@ -221,7 +221,13 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
   const ideas: EntryView[] = [];
   let removedCount = 0;
   for (const row of rows) {
-    const people = getters.get(row.id) ?? [];
+    let people = getters.get(row.id) ?? [];
+    if (row.removed_at != null && row.suggestion) {
+      // Taking your own idea off a list takes you off it as well. You are
+      // not shown it again, and nobody is told you are still getting it.
+      if (row.added_by === viewer?.id) continue;
+      people = people.filter((p) => p.user_id !== row.added_by);
+    }
     const own = people.find((p) => p.user_id === viewer?.id);
     if (row.removed_at != null) {
       const fromTheListItself = !row.suggestion;
@@ -310,6 +316,12 @@ export async function paperList(db: Db, list: ListRow, viewerId: string | null):
 /* ---------- saving ---------- */
 
 const OWN_IMAGE = /^\/img\/[A-Za-z0-9_-]{10,40}$/;
+
+/**
+ * How long a removed idea is kept in case its removal is undone. The page
+ * offers to undo for a few seconds; this allows for a slow connection.
+ */
+export const TIME_TO_UNDO = 60_000;
 
 function cleanImage(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw) return null;
@@ -409,11 +421,22 @@ export async function saveEntries(db: Db, list: ListRow, userId: string, scope: 
 
     const toDestroy: string[] = [];
     for (const gone of existing.values()) {
-      if (gone.removed_at != null) continue;
+      const othersGetting = async () =>
+        Boolean(await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).where("user_id", "!=", userId).executeTakeFirst());
+      if (gone.removed_at != null) {
+        // An idea its own author removed a while ago, which nobody else is
+        // getting, was only waiting in case the removal was undone.
+        if (suggestion && gone.removed_at < at - TIME_TO_UNDO && !(await othersGetting())) toDestroy.push(gone.id);
+        continue;
+      }
       let keep = !suggestion && gone.kind === "gift";
       if (suggestion) {
-        const someoneElse = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).where("user_id", "!=", userId).executeTakeFirst();
-        keep = Boolean(someoneElse);
+        // An idea is kept while someone else is getting it. One that anyone
+        // has said anything about, or is down as getting, is also kept for
+        // now, so that undoing the removal brings all of that back with it.
+        const said = await trx.selectFrom("messages").select("id").where("entry_id", "=", gone.id).executeTakeFirst();
+        const got = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).executeTakeFirst();
+        keep = Boolean(said || got);
       }
       if (keep) await trx.updateTable("entries").set({ removed_at: at }).where("id", "=", gone.id).execute();
       else toDestroy.push(gone.id);
