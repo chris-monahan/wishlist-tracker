@@ -1,0 +1,42 @@
+docs/design.md
+  s_10e0d1aab9512c::t_9e33e5e9847603 396-403
+src/lib/season.ts
+  s_10e0d1aab9512c::t_a044da9953fa31 1-14
+src/components/list/context.ts
+  s_10e0d1aab9512c::t_a044da9953fa31 53-54
+src/app/globals.css
+  s_10e0d1aab9512c::t_7cf35bd061810e 129
+  s_10e0d1aab9512c::t_a044da9953fa31 54-56,58-61,127-128,130-136
+  s_10e0d1aab9512c::t_e8ea2dc28336b1 57
+src/components/list/Festive.tsx
+  s_10e0d1aab9512c::t_e8ea2dc28336b1 19
+  s_10e0d1aab9512c::t_a044da9953fa31 1-18,20-81
+tests/text.test.ts
+  s_10e0d1aab9512c::t_155aa4a2ec2cea 2,39-62
+  s_10e0d1aab9512c::t_3b1c792816e09f 63-64
+src/app/lists/[slug]/page.tsx
+  s_10e0d1aab9512c::t_a044da9953fa31 6,32
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_a044da9953fa31 11,18-19,32,217,224,265,347
+src/components/list/Entry.tsx
+  s_10e0d1aab9512c::t_a044da9953fa31 8,16,18-19,36,58-65
+src/app/specimen/page.tsx
+  s_10e0d1aab9512c::t_155aa4a2ec2cea 4
+  s_10e0d1aab9512c::t_7cf35bd061810e 196-201,203-204,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d46bc1418bc91403a9fe4944b4506c2a56d375d1",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
