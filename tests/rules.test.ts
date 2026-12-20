@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { relationFor } from "@/server/access";
 import { acknowledgeChange, claimEntry, unclaimEntry } from "@/server/claims";
-import { buildView, createList, deleteList, getListBySlug, listsFor, removedGifts, renameList, restoreEntry, saveEntries, searchFor, type ListRow } from "@/server/lists";
+import { buildView, createList, deleteList, getListBySlug, isFull, listsFor, MAX_ENTRIES, removedGifts, renameList, restoreEntry, saveEntries, searchFor, type ListRow } from "@/server/lists";
 import { gift, note, person, world, type World } from "./helpers";
 
 let w: World;
@@ -299,5 +299,24 @@ describe("deleting a list", () => {
     expect(await getListBySlug(w.db, adas.slug)).toBeNull();
     expect(await w.db.selectFrom("claims").selectAll().execute()).toEqual([]);
     expect(await w.db.selectFrom("entries").selectAll().execute()).toEqual([]);
+  });
+});
+
+describe("a list that is full", () => {
+  it("takes nothing back until something is taken off it", async () => {
+    const spare = gift("One too many");
+    const full = Array.from({ length: MAX_ENTRIES - 1 }, (_, i) => gift(`Gift ${i + 1}`));
+    await saveEntries(w.db, adas, w.ada.id, "list", [spare, ...full]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [...full, gift("The last there is room for")]);
+    expect(await isFull(w.db, adas)).toBe(true);
+    await expect(restoreEntry(w.db, adas, w.ada.id, spare.id)).rejects.toThrow("full");
+
+    await saveEntries(w.db, adas, w.ada.id, "list", full);
+    expect(await isFull(w.db, adas)).toBe(false);
+    await restoreEntry(w.db, adas, w.ada.id, spare.id);
+    // And what was put back can still be saved with the rest.
+    const view = (await buildView(w.db, adas, person(w.ada)))!;
+    expect(view.entries).toHaveLength(MAX_ENTRIES);
+    await saveEntries(w.db, adas, w.ada.id, "list", view.entries);
   });
 });

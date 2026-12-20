@@ -317,6 +317,9 @@ export async function paperList(db: Db, list: ListRow, viewerId: string | null):
 
 const OWN_IMAGE = /^\/img\/[A-Za-z0-9_-]{10,40}$/;
 
+/** The most gifts and notes one list, or one person's ideas on it, can hold. */
+export const MAX_ENTRIES = 400;
+
 /**
  * How long a removed idea is kept in case its removal is undone. The page
  * offers to undo for a few seconds; this allows for a slow connection.
@@ -335,7 +338,7 @@ function cleanImage(raw: unknown): string | null {
 }
 
 function cleanDrafts(raw: unknown): EntryDraft[] {
-  if (!Array.isArray(raw) || raw.length > 400) throw new AppError(400, "That list couldn’t be saved.");
+  if (!Array.isArray(raw) || raw.length > MAX_ENTRIES) throw new AppError(400, "That list couldn’t be saved.");
   const seen = new Set<string>();
   const drafts: EntryDraft[] = [];
   for (const item of raw as Record<string, unknown>[]) {
@@ -477,6 +480,20 @@ export async function removedGifts(db: Db, list: ListRow, userId: string): Promi
     .execute();
 }
 
+const FULL = "This list is full. Take something off it before putting anything back.";
+
+/** Whether the list already holds as much as it can, so that nothing can be put back on it. */
+export async function isFull(db: Db, list: ListRow): Promise<boolean> {
+  const row = await db
+    .selectFrom("entries")
+    .select((eb) => eb.fn.countAll<number>().as("n"))
+    .where("list_id", "=", list.id)
+    .where("suggestion", "=", 0)
+    .where("removed_at", "is", null)
+    .executeTakeFirst();
+  return Number(row?.n ?? 0) >= MAX_ENTRIES;
+}
+
 /**
  * Puts a removed gift back on its list, as near as possible to where it was.
  * Anyone who was getting it still is.
@@ -496,6 +513,8 @@ export async function restoreEntry(db: Db, list: ListRow, userId: string, entryI
       .orderBy("position")
       .orderBy("created_at")
       .execute();
+    // One more would be more than the list can be saved with afterwards.
+    if (live.length >= MAX_ENTRIES) throw new AppError(409, FULL);
     const order = live.map((e) => e.id);
     order.splice(Math.min(Math.max(entry.position, 0), order.length), 0, entry.id);
     await trx.updateTable("entries").set({ removed_at: null }).where("id", "=", entry.id).execute();
