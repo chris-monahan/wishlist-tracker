@@ -1,0 +1,42 @@
+tests/scratch-setup.ts
+  s_10e0d1aab9512c::t_1cd2661ba1b347 1-37
+.env.example
+  s_10e0d1aab9512c::t_90387944faa6a7 6-16,18-19
+tests/auth.test.ts
+  s_10e0d1aab9512c::t_d955beb6b84a38 18
+  s_10e0d1aab9512c::t_1cd2661ba1b347 29,38
+README.md
+  s_10e0d1aab9512c::t_90387944faa6a7 54-57,72-77,84-97
+tests/scratch.ts
+  s_10e0d1aab9512c::t_528fc535a05e25 4,22-24
+  s_10e0d1aab9512c::t_1cd2661ba1b347 1-3,5-21,25-56
+scripts/check-db.ts
+  s_10e0d1aab9512c::t_d664722726fd18 7-9,13,21,25-29,34-35,42,74,76-79,87-89
+  s_10e0d1aab9512c::t_062e3b8b2932fa 1-6,10-12,14-20,22-24,30-33,36-41,43-73,75,80-86,90-98
+tests/database.test.ts
+  s_10e0d1aab9512c::t_d664722726fd18 1,3-6,8-39,96-108
+  s_10e0d1aab9512c::t_bce4ded28e6fe2 2,7,40-95
+tests/helpers.ts
+  s_10e0d1aab9512c::t_1cd2661ba1b347 6,19-24,26
+package.json
+  s_10e0d1aab9512c::t_062e3b8b2932fa 11
+  s_10e0d1aab9512c::t_1cd2661ba1b347 12-13
+vitest.mysql.config.ts
+  s_10e0d1aab9512c::t_1cd2661ba1b347 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1389dd10805ea252ea8875bf622f71b225227f40",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
