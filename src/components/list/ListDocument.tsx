@@ -32,7 +32,20 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const [show, setShow] = useState<Show>("all");
   const [writtenNotes, setWrittenNotes] = useState(() => initial.entries.some((e) => e.kind === "note"));
   useEffect(() => {
-    if (!offline && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
+    if (offline) return;
+    // Someone sent straight to a note, by a search result say, is shown the
+    // notes for this visit whatever they chose before. Their choice is kept.
+    const arriveAtNote = () => {
+      const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (!target?.matches(".entry.note")) return false;
+      setShow("all");
+      // Once it is back on the page.
+      requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+      return true;
+    };
+    if (!arriveAtNote() && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
+    window.addEventListener("hashchange", arriveAtNote);
+    return () => window.removeEventListener("hashchange", arriveAtNote);
   }, [offline]);
   const choose = (next: Show) => {
     setShow(next);
