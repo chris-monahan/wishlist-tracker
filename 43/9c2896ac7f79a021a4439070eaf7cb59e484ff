@@ -1,0 +1,23 @@
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_45c85b6637e9b6 274
+  s_10e0d1aab9512c::t_e79f4ecac539cf 200-201,270-271,293,305
+  s_10e0d1aab9512c::t_8f82bd71a1ccab 306
+src/app/globals.css
+  s_10e0d1aab9512c::t_e79f4ecac539cf 184-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "439c2896ac7f79a021a4439070eaf7cb59e484ff",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
