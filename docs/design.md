@@ -64,7 +64,8 @@ A gift has one required part and several optional ones:
   find it.
 - **One picture.**
 - **Links.** Any link written in the description also appears beneath the
-  gift as a small card.
+  gift as a small card: the linked page's title where it gives one, and
+  the address in full where it does not.
 
 A gift must look right with any combination of these: a bare line; a line
 and a paragraph; a line and a picture; all of them with three links

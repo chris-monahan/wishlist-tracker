@@ -21,12 +21,14 @@ const PREVIEWS: Record<string, Partial<LinkPreview>> = {
   "https://www.example.org/catalogue/item-42": { title: "Item 42 from a catalogue with a very long page title that will not fit on one line of a card" },
   "https://www.example.net/x": {},
   "https://www.example.com/lighting/desk-lamp": { title: "Desk lamp", image: lamp },
+  "https://www.example.net/p/a-lightweight-waterproof-pair-of-overtrousers-in-black/307241/c382m8545324?size=medium": {},
 };
 
 const A = "https://www.example.com/shop/a-thing";
 const B = "https://www.example.org/catalogue/item-42";
 const C = "https://www.example.net/x";
 const D = "https://www.example.com/lighting/desk-lamp";
+const E = "https://www.example.net/p/a-lightweight-waterproof-pair-of-overtrousers-in-black/307241/c382m8545324?size=medium";
 const SHORT = "A sentence or two about it. Size, colour, why it would be welcome.";
 const LONG =
   "A much longer description, for the kind of person who writes three paragraphs about a pair of slippers.\n\nIt has a second paragraph, and it goes on for a while so that we can see how a tall block of text sits beside a picture and above its links.";
@@ -47,6 +49,7 @@ const PARTS: Part[] = [
   { title: "Title, description and one link", body: `${SHORT} ${D}` },
   { title: "Title, description and several links", body: `${SHORT}\n${A}\n${B}\n${C}` },
   { title: "Title, picture and a link", body: B, image: coffee },
+  { title: "Links whose pages gave no title", body: `${C}\n${E}` },
   { title: "Everything at once, with a long description", body: `${LONG}\n${A} or ${C}`, image: lamp },
   { title: "A very long title that runs on and on, to show how a heading wraps when someone gets carried away naming the thing they want" },
   { body: "A description with no title above it, which can happen if someone clears the first line." },

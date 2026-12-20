@@ -60,6 +60,24 @@ export function hostOf(url: string): string {
   }
 }
 
+/**
+ * The rest of an address after the name of its site, as someone would read
+ * it. Empty for a site's front page.
+ */
+export function pathOf(url: string): string {
+  try {
+    const { pathname, search, hash } = new URL(url);
+    const rest = (pathname === "/" ? "" : pathname) + search + hash;
+    try {
+      return decodeURI(rest);
+    } catch {
+      return rest;
+    }
+  } catch {
+    return "";
+  }
+}
+
 export function slugify(text: string): string {
   return text
     .normalize("NFKD")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultListTitle, extractLinks, initials, slugify } from "@/lib/text";
+import { defaultListTitle, extractLinks, hostOf, initials, pathOf, slugify } from "@/lib/text";
 
 describe("links in free text", () => {
   it("are found in order, without the punctuation around them", () => {
@@ -13,6 +13,24 @@ describe("links in free text", () => {
 
   it("are not repeated", () => {
     expect(extractLinks("https://example.com/a and again https://example.com/a")).toHaveLength(1);
+  });
+});
+
+describe("an address shown in place of a title", () => {
+  it("is the site, then everything after it", () => {
+    const url = "https://www.example.com/boardgame/65244/forbidden-island?from=search#buy";
+    expect(hostOf(url)).toBe("example.com");
+    expect(pathOf(url)).toBe("/boardgame/65244/forbidden-island?from=search#buy");
+  });
+
+  it("is the site alone for a front page", () => {
+    expect(pathOf("https://www.example.com/")).toBe("");
+    expect(pathOf("https://www.example.com")).toBe("");
+  });
+
+  it("reads as it was written, not as it is sent", () => {
+    expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
+    expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
   });
 });
 
