@@ -25,14 +25,21 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
   return (
     <div className="entry-aside">
       {people.length > 0 && <span className="by">Getting this</span>}
-      {shown.map((person, i) => {
-        const me = Boolean(entry.mine) && i === 0;
-        return (
-          <span key={person.id} className={me ? "tag me" : "tag"}>
-            {me ? "You" : person.name}
+      {shown.map((person, i) =>
+        entry.mine && i === 0 ? (
+          // The way to change your mind stays beside your own name, however many others are listed.
+          <span key={person.id} className="mine">
+            <span className="tag me">You</span>
+            <button type="button" className="textbtn reveal" onClick={() => actions.unclaim(entry.id)}>
+              Not any more
+            </button>
           </span>
-        );
-      })}
+        ) : (
+          <span key={person.id} className="tag">
+            {person.name}
+          </span>
+        ),
+      )}
       {hidden.length > 0 && (
         <button type="button" className="tag more" title={hidden.join(", ")} aria-label={`${hidden.length} more: ${hidden.join(", ")}. Show them all.`} aria-expanded={false} onClick={() => setShowAll(true)}>
           +{hidden.length} more
@@ -43,17 +50,10 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
           Show fewer
         </button>
       )}
-      {entry.mine ? (
-        <button type="button" className="textbtn reveal" onClick={() => actions.unclaim(entry.id)}>
-          Not any more
+      {!entry.mine && relation.canClaim && !entry.removed && (
+        <button type="button" className="btn pine reveal" onClick={() => actions.claim(entry.id)}>
+          {people.length > 0 ? "I’m getting this too" : "I’m getting this"}
         </button>
-      ) : (
-        relation.canClaim &&
-        !entry.removed && (
-          <button type="button" className="btn pine reveal" onClick={() => actions.claim(entry.id)}>
-            {people.length > 0 ? "I’m getting this too" : "I’m getting this"}
-          </button>
-        )
       )}
     </div>
   );

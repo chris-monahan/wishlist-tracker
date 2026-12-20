@@ -100,6 +100,10 @@ main { flex: 1; }
 .entry-aside .btn { padding: 9px 11px; font-size: 13px; white-space: nowrap; }
 .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1 var(--sans); padding: 7px 12px; border-radius: 4px; background: var(--pine-soft); color: var(--pine); }
 .tag.me { background: var(--pine); color: #fff; }
+/* Your own name with the way to take it back beside it. In the column on the right the name stays
+   against the edge with the others, so the words go to its left. */
+.mine { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 8px; max-width: 100%; }
+.mine .textbtn { white-space: nowrap; }
 /* Stands in for the names that are folded away on a gift many people are getting. */
 .tag.more { border: 1px solid var(--chip-line); background: none; padding: 6px 11px; font-weight: 500; color: var(--mute); cursor: pointer; }
 .tag.more:hover { border-color: var(--ink); color: var(--ink); }
@@ -293,6 +297,7 @@ textarea.note-text { white-space: pre-wrap; }
   .entry-pic { width: min(280px, 100%); }
   .entry-aside { grid-column: 2; align-self: center; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 0; }
   .entry-aside:empty { display: none; }
+  .mine { flex-direction: row; }
   .entry { padding: 22px 0; }
   .entry::before { inset: 6px -12px; }
   .margin { position: static; width: auto; justify-content: flex-start; gap: 6px; margin-top: 12px; }
