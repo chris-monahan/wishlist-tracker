@@ -1,0 +1,21 @@
+README.md
+  s_10e0d1aab9512c::t_572538c1725ae6 85-88,111-113
+docs/design.md
+  s_10e0d1aab9512c::t_72ca04de152fe5 221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e1bf3158b57fd6df147383ddccce74cfc385108",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
