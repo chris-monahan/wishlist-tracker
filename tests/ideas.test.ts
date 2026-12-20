@@ -81,3 +81,20 @@ describe("taking your own idea off a list", () => {
     expect(await rowsOf("claims")).toBe(0);
   });
 });
+
+describe("saying you are getting something", () => {
+  it("is not recorded at all if its line in the chat cannot be written", async () => {
+    const scarf = gift("A scarf");
+    await saveEntries(w.db, adas, w.ada.id, "list", [scarf]);
+    // Stands in for the database failing between the two writes.
+    await w.db.schema.alterTable("messages").renameTo("messages_away").execute();
+    await expect(claimEntry(w.db, scarf.id, w.ben.id)).rejects.toThrow();
+    expect(await rowsOf("claims")).toBe(0);
+
+    await w.db.schema.alterTable("messages_away").renameTo("messages").execute();
+    await claimEntry(w.db, scarf.id, w.ben.id);
+    await claimEntry(w.db, scarf.id, w.ben.id);
+    expect(await rowsOf("claims")).toBe(1);
+    expect((await messagesFor(w.db, scarf.id, w.cleo.id)).map((m) => m.kind)).toEqual(["getting"]);
+  });
+});

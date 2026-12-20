@@ -44,13 +44,17 @@ export async function claimEntry(db: Db, entryId: string, userId: string): Promi
   if (entry.removed_at != null) throw new AppError(409, GONE);
   if (entry.kind !== "gift") throw new AppError(400, "Only gifts can be picked out.");
   try {
-    await db.insertInto("claims").values({ entry_id: entryId, user_id: userId, created_at: now(), seen_content_at: entry.content_at }).execute();
+    // Together or not at all: a name beside the gift with no line in its
+    // chat would leave the others reading a different story.
+    await db.transaction().execute(async (trx) => {
+      await trx.insertInto("claims").values({ entry_id: entryId, user_id: userId, created_at: now(), seen_content_at: entry.content_at }).execute();
+      await announce(trx, entryId, userId, "getting");
+    });
   } catch (e) {
     // Already down as getting it: pressing twice changes nothing.
     if (isUniqueViolation(e)) return;
     throw e;
   }
-  await announce(db, entryId, userId, "getting");
 }
 
 /**
