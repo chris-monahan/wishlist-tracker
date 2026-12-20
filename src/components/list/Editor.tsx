@@ -76,7 +76,7 @@ interface Props {
 }
 
 export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
-  const { offline } = useList();
+  const { offline, savers } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ id: string; field: FieldName; end: boolean; n: number } | null>(null);
@@ -105,6 +105,7 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
       if (payload === sent.current) return;
       if (offline) {
         sent.current = payload;
+        onState("saved");
         return;
       }
       if (inFlight.current && !leaving) {
@@ -132,12 +133,34 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
 
   useEffect(() => {
     if (JSON.stringify(written(blocks)) === sent.current) return;
+    // Said from the first keystroke, so the page never claims that
+    // everything is saved while something is still waiting to be.
+    onState("saving");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = undefined;
       void save();
     }, 700);
-  }, [blocks, save]);
+  }, [blocks, onState, save]);
+
+  // Asked for by anything that needs the saved list to be the one on screen.
+  const settle = useCallback(async (): Promise<boolean> => {
+    for (let tries = 0; tries < 50; tries++) {
+      if (inFlight.current) {
+        await new Promise((done) => setTimeout(done, 100));
+        continue;
+      }
+      if (JSON.stringify(written(latest.current)) === sent.current) return true;
+      await save();
+      // Still not sent, with nothing on its way: that attempt failed.
+      if (!inFlight.current && JSON.stringify(written(latest.current)) !== sent.current) return false;
+    }
+    return false;
+  }, [save]);
+  useEffect(() => {
+    savers.add(settle);
+    return () => void savers.delete(settle);
+  }, [savers, settle]);
 
   useEffect(() => {
     const flush = () => {

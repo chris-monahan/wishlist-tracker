@@ -53,6 +53,12 @@ export interface ListContextValue {
   chat: ChatState;
   /** Asks the server for the list again, after doing something others should see. */
   refresh(): Promise<void>;
+  /**
+   * Everything on the page that saves what is typed into it. Each answers,
+   * when asked, once its latest words are saved, or with false if they
+   * can't be just now.
+   */
+  savers: Set<() => Promise<boolean>>;
   /** The latest known state of each entry beyond its words: who is getting it, and so on. */
   status: Map<string, EntryView>;
 }

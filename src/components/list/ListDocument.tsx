@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
-import { ListContext, type GiverActions, type ListContextValue } from "./context";
+import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
 import { Entry } from "./Entry";
 import { rememberPreviews } from "./Links";
@@ -100,6 +100,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const [openChat, setOpenChat] = useState<string | null>(null);
   const [chatAtSide, setChatAtSide] = useState(false);
   const unsent = useRef(new Map<string, string>()).current;
+  const savers = useRef(new Set<() => Promise<boolean>>()).current;
   const [focusChat, setFocusChat] = useState<string | null>(null);
   const [readUpTo, setReadUpTo] = useState<Map<string, number>>(() => new Map());
   // What counts as new is measured from the visit before this one, however long this page stays open.
@@ -203,9 +204,10 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       actions,
       chat: { open: openChat, toggle: toggleChat, close: closeChat, atSide: chatAtSide, setAtSide: setChatAtSide, unsent, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
       refresh,
+      savers,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, since, toggleChat, unsent, view.entries, view.ideas, viewer],
+    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, toggleChat, unsent, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */
@@ -217,8 +219,22 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const othersIdeas = view.ideas.filter((e) => e.suggestedBy?.id !== viewer?.id || e.removed);
 
   const onProblem = useCallback((message: string) => setProblem(message), []);
-  const onListState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, list: s })), []);
-  const onIdeasState = useCallback((s: SaveState) => setSaving((all) => ({ ...all, ideas: s })), []);
+  const onState = useCallback((part: string, s: SaveState) => setSaving((all) => (all[part] === s ? all : { ...all, [part]: s })), []);
+  const onListState = useCallback((s: SaveState) => onState("list", s), [onState]);
+  const onIdeasState = useCallback((s: SaveState) => onState("ideas", s), [onState]);
+  const onTitleState = useCallback((s: SaveState) => onState("title", s), [onState]);
+
+  // An author's file should hold what is on their screen, so anything still
+  // waiting to be saved is saved first.
+  const pdfUrl = `/lists/${list.slug}/pdf`;
+  const savePdf = async (e: ReactMouseEvent) => {
+    if (offline) return e.preventDefault();
+    if (savers.size === 0) return;
+    e.preventDefault();
+    const saved = await Promise.all([...savers].map((settle) => settle()));
+    if (saved.every(Boolean)) window.location.assign(pdfUrl);
+    else setProblem("Your latest changes couldn’t be saved, so the file would be out of date. Try again in a moment.");
+  };
   const onHasNotes = useCallback((has: boolean) => setWrittenNotes(has), []);
   const hasNotes = relation.canEdit ? writtenNotes : view.entries.some((e) => e.kind === "note");
   const onSaved = useCallback((result: { removed: number }) => setRemovedCount(result.removed), []);
@@ -231,7 +247,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       {/* A column the height of the page, so that the last part of it can run on to the bottom. */}
       <div className={offline ? "list-page is-sample" : "list-page"}>
       <header className="head">
-        {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onProblem={onProblem} /> : <h1>{list.title}</h1>}
+        {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onState={onTitleState} onProblem={onProblem} /> : <h1>{list.title}</h1>}
         <div className="head-rule" />
         {relation.role === "recipient" && <p className="byline">This list is for you, so you won’t be shown who is getting what.</p>}
         {relation.role === "keeper" && <p className="byline">You’re keeping this list for someone else, so you can see who is getting what. So can everyone else who has joined.</p>}
@@ -256,7 +272,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             </>
           )}
           {/* A plain link, so the browser saves the file rather than opening a page. */}
-          <a className="textbtn" href={offline ? "#" : `/lists/${list.slug}/pdf`} title="The gifts and notes on this list, as a file to keep or print.">
+          <a className="textbtn" href={offline ? "#" : pdfUrl} onClick={savePdf} title="The gifts and notes on this list, as a file to keep or print.">
             Save as PDF
           </a>
           {relation.canEdit && (
@@ -370,10 +386,37 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 }
 
 /** The list's title, typed straight into the heading. */
-function TitleField({ title, url, offline, onProblem }: { title: string; url: string; offline: boolean; onProblem(message: string): void }) {
+function TitleField({ title, url, offline, onState, onProblem }: { title: string; url: string; offline: boolean; onState(state: SaveState): void; onProblem(message: string): void }) {
+  const { savers } = useList();
   const [value, setValue] = useState(title);
   const saved = useRef(title);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const wanted = useRef(title);
+  wanted.current = value.replace(/\s+/g, " ").trim();
+
+  /** Saves the title as it now reads, and says whether that worked. */
+  const save = useCallback(async (): Promise<boolean> => {
+    clearTimeout(timer.current);
+    const next = wanted.current;
+    if (offline || !next || next === saved.current) return true;
+    onState("saving");
+    try {
+      await call("PATCH", url, { title: next });
+      saved.current = next;
+      document.title = next;
+      if (wanted.current === next) onState("saved");
+      return true;
+    } catch (e) {
+      onState("failed");
+      onProblem(e instanceof Error ? e.message : "The title couldn’t be saved.");
+      return false;
+    }
+  }, [offline, onProblem, onState, url]);
+  useEffect(() => {
+    savers.add(save);
+    return () => void savers.delete(save);
+  }, [savers, save]);
 
   useEffect(() => {
     const el = ref.current;
@@ -385,16 +428,10 @@ function TitleField({ title, url, offline, onProblem }: { title: string; url: st
   useEffect(() => {
     const next = value.replace(/\s+/g, " ").trim();
     if (offline || !next || next === saved.current) return;
-    const timer = setTimeout(() => {
-      call("PATCH", url, { title: next })
-        .then(() => {
-          saved.current = next;
-          document.title = next;
-        })
-        .catch((e: unknown) => onProblem(e instanceof Error ? e.message : "The title couldn’t be saved."));
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [offline, onProblem, url, value]);
+    onState("saving");
+    timer.current = setTimeout(() => void save(), 700);
+    return () => clearTimeout(timer.current);
+  }, [offline, onState, save, value]);
 
   return (
     <textarea
