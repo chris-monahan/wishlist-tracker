@@ -286,7 +286,15 @@ textarea.note-text { white-space: pre-wrap; }
 .front .btn { margin-top: 30px; padding: 12px 24px; font-size: calc(14.5px * var(--type)); }
 .front-note { margin: 20px 0 0; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 
-.shelf { max-width: 920px; margin: 0 auto; padding: 18px 20px 72px; }
+/* A page whose last line stays at the bottom of the screen however little is above it. */
+.footed { display: flex; flex-direction: column; }
+/* Which version of the app this is. There for whoever looks after the site, and easy to overlook. */
+.version { margin-top: auto; padding: 0 20px 14px; text-align: center; font: 11px/1.3 var(--sans); letter-spacing: 0.02em; color: var(--mute); opacity: 0.6; }
+.version a { text-decoration: none; }
+.version:hover { opacity: 1; }
+.version a:hover { text-decoration: underline; }
+
+.shelf { width: 100%; max-width: 920px; margin: 0 auto; padding: 18px 20px 72px; }
 .shelf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .shelf-head h1 { margin: 0; font-size: calc(28px * var(--type)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.2; }
 .search { flex: 0 1 320px; display: flex; }

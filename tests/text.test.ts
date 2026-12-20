@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { webAddress } from "@/lib/build";
 import { runFrom } from "@/lib/runs";
 import { decorationsAreUp } from "@/lib/season";
 import { asTextSize } from "@/lib/textSize";
@@ -34,6 +35,20 @@ describe("an address shown in place of a title", () => {
   it("reads as it was written, not as it is sent", () => {
     expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
     expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
+  });
+});
+
+describe("the link on the version line", () => {
+  it("is the address in the setting", () => {
+    expect(webAddress("https://github.com/someone/wishlist-tracker")).toBe("https://github.com/someone/wishlist-tracker");
+    expect(webAddress("  https://example.com/code  ")).toBe("https://example.com/code");
+  });
+
+  it("is left off when the setting is missing or is not a web address", () => {
+    expect(webAddress(undefined)).toBeNull();
+    expect(webAddress("")).toBeNull();
+    expect(webAddress("github.com/someone/wishlist-tracker")).toBeNull();
+    expect(webAddress("javascript:alert(1)")).toBeNull();
   });
 });
 

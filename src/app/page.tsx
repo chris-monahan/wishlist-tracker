@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Front } from "@/components/Front";
 import { SiteStrip } from "@/components/SiteStrip";
+import { VersionLine } from "@/components/VersionLine";
 import { decorationsAreUp } from "@/lib/season";
 import { initials, readable } from "@/lib/text";
 import type { ListSummary } from "@/lib/types";
@@ -58,7 +59,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const others = lists.filter((l) => !l.mine);
 
   return (
-    <main>
+    <main className="footed">
       <SiteStrip user={user} home={false} />
       <div className="shelf">
         <header className="shelf-head">
@@ -116,6 +117,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </>
         )}
       </div>
+      <VersionLine />
     </main>
   );
 }

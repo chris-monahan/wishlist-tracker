@@ -60,6 +60,14 @@ All settings are environment variables, described in
   password. Set the `SMTP_*` values to send it. Without them the email is
   printed to the server's log instead, which is enough for local use.
 - **Address.** `SITE_URL` is the address used in emailed links.
+- **Version.** The foot of the home page and of "Your details" says which
+  version this is, as `wishlist-tracker 0.2.0 · 99b31a6`. The name and
+  number are read from [package.json](package.json) and the commit from the
+  build, so the only thing to keep up by hand is the number in
+  package.json. Set `SOURCE_URL` to make the line a link to where the code
+  is kept. On Vercel the commit comes from `VERCEL_GIT_COMMIT_SHA`, which a
+  project provides when "Enable access to System Environment Variables" is
+  ticked; without it the build asks git instead.
 - **Looking after the site.** `CRON_SECRET` lets the host's schedule run the
   daily clearing-out, and `ADMIN_SECRET` lets whoever runs the site put back
   what someone removed. Both are described under
