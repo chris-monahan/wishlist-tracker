@@ -234,6 +234,12 @@ textarea.note-text { white-space: pre-wrap; }
 .list-page.is-sample { min-height: 0; }
 .list-page > * { flex: none; width: 100%; }
 .list-page > .ideas-band { flex: 1 0 auto; }
+/* Room below the end of whatever is being written, so that its last line can be brought up the
+   screen and is not typed hard against the bottom edge. */
+.list-page:not(.is-sample) > .doc:last-child:has(.field), .list-page:not(.is-sample) > .ideas-band:last-child:not(.is-folded):has(.field) { padding-bottom: max(170px, 32vh); }
+/* …and the browser is told to use that room: as the typing moves down, it brings the line up before
+   it reaches the edge, where otherwise it would let it sit on the edge. */
+html:has(.doc .field) { scroll-padding-bottom: min(150px, 22vh); }
 /* A pale green ground, the colour of everything givers do, for the part of the page that is theirs
    and that the list's own author never sees. */
 .ideas-band { background: #e7ecdd; padding-top: 34px; }
