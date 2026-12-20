@@ -100,6 +100,9 @@ main { flex: 1; }
 .entry-aside .btn { padding: 9px 11px; font-size: 13px; white-space: nowrap; }
 .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1 var(--sans); padding: 7px 12px; border-radius: 4px; background: var(--pine-soft); color: var(--pine); }
 .tag.me { background: var(--pine); color: #fff; }
+/* Stands in for the names that are folded away on a gift many people are getting. */
+.tag.more { border: 1px solid var(--chip-line); background: none; padding: 6px 11px; font-weight: 500; color: var(--mute); cursor: pointer; }
+.tag.more:hover { border-color: var(--ink); color: var(--ink); }
 .reveal { opacity: 0; transition: opacity 0.12s; }
 .entry:hover .reveal, .entry:focus-within .reveal, .entry.is-active .reveal { opacity: 1; }
 @media (hover: none) { .reveal { opacity: 1; } }

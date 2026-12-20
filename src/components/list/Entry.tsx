@@ -1,20 +1,31 @@
 "use client";
 
+import { useState } from "react";
 import { extractLinks, readable } from "@/lib/text";
 import type { EntryView } from "@/lib/types";
 import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
 import { LinkCards, Prose, usePreviews } from "./Links";
 
+/** How many names are shown on a gift before the rest are folded into "+N more". */
+const NAMES_SHOWN = 3;
+
 /** The right-hand column of a gift: who is getting it, and the way to say that you are. */
 export function GettingAside({ entry }: { entry: EntryView | undefined }) {
   const { relation, actions } = useList();
+  const [showAll, setShowAll] = useState(false);
   if (!relation.seesClaims || !entry || entry.kind !== "gift") return <div className="entry-aside" />;
   const people = entry.getting ?? [];
+  // A long run of names is cut short so a popular gift stays compact. It is
+  // only cut when that hides at least two: "+1 more" would take as much room
+  // as the name it stood for. The viewer's own name is first, so never hidden.
+  const crowded = people.length > NAMES_SHOWN + 1;
+  const shown = crowded && !showAll ? people.slice(0, NAMES_SHOWN) : people;
+  const hidden = people.slice(shown.length).map((p) => p.name);
   return (
     <div className="entry-aside">
       {people.length > 0 && <span className="by">Getting this</span>}
-      {people.map((person, i) => {
+      {shown.map((person, i) => {
         const me = Boolean(entry.mine) && i === 0;
         return (
           <span key={person.id} className={me ? "tag me" : "tag"}>
@@ -22,6 +33,16 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
           </span>
         );
       })}
+      {hidden.length > 0 && (
+        <button type="button" className="tag more" title={hidden.join(", ")} aria-label={`${hidden.length} more: ${hidden.join(", ")}. Show them all.`} aria-expanded={false} onClick={() => setShowAll(true)}>
+          +{hidden.length} more
+        </button>
+      )}
+      {crowded && showAll && (
+        <button type="button" className="tag more" aria-expanded onClick={() => setShowAll(false)}>
+          Show fewer
+        </button>
+      )}
       {entry.mine ? (
         <button type="button" className="textbtn reveal" onClick={() => actions.unclaim(entry.id)}>
           Not any more
