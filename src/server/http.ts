@@ -2,6 +2,7 @@ import type { SessionUser } from "./auth";
 import { getDb } from "./db";
 import type { Db } from "./db/types";
 import { currentUser } from "./session";
+import { holdsSecret } from "./upkeep";
 import { AppError } from "./util";
 
 // Shared wrapping for the small JSON endpoints the pages call.
@@ -38,6 +39,25 @@ export function endpoint<P = Record<string, never>>(run: (call: Call<P>) => Prom
       if (e instanceof AppError) return Response.json({ error: e.message }, { status: e.status, headers: { "cache-control": "no-store" } });
       console.error(e);
       return Response.json({ error: "Something went wrong. Try again in a moment." }, { status: 500 });
+    }
+  };
+}
+
+/**
+ * Wrapping for the few endpoints that are not called by the site's pages but
+ * by a schedule, or by whoever runs the site. Nobody is signed in; the
+ * caller must instead hold one of the named secrets.
+ */
+export function upkeep(secrets: string[], run: (call: { req: Request; db: Db }) => Promise<unknown>) {
+  return async (req: Request): Promise<Response> => {
+    const headers = { "cache-control": "no-store" };
+    if (!holdsSecret(req, secrets)) return Response.json({ error: "Not allowed." }, { status: 401, headers });
+    try {
+      return Response.json((await run({ req, db: await getDb() })) ?? { ok: true }, { headers });
+    } catch (e) {
+      if (e instanceof AppError) return Response.json({ error: e.message }, { status: e.status, headers });
+      console.error(e);
+      return Response.json({ error: "Something went wrong." }, { status: 500, headers });
     }
   };
 }

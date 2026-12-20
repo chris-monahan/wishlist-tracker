@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { changeName, changePassword, finishPasswordReset, joinWithInvite, replaceInvite, setUp, signIn, startPasswordReset } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { createList } from "@/server/lists";
+import { createList, getListBySlug, restoreEntry } from "@/server/lists";
 import { sendMail } from "@/server/mail";
 import { currentUser, endSession, requestOrigin, sessionToken, siteAddress, startSession } from "@/server/session";
 import { AppError } from "@/server/util";
@@ -95,6 +95,23 @@ export async function createListAction(_prev: FormState, form: FormData): Promis
   });
   if ("state" in result) return result.state;
   redirect(`/lists/${result.value.slug}`);
+}
+
+/** Puts a removed gift back on its list. Used by the buttons on a list's page of removed gifts. */
+export async function restoreEntryAction(slug: string, entryId: string): Promise<void> {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const db = await getDb();
+  const list = await getListBySlug(db, slug);
+  if (!list) redirect("/");
+  try {
+    await restoreEntry(db, list, user.id, entryId);
+  } catch (e) {
+    // Already put back, perhaps from another tab: showing the page again is answer enough.
+    if (!(e instanceof AppError)) throw e;
+  }
+  revalidatePath(`/lists/${slug}`, "layout");
+  redirect(`/lists/${slug}/removed`);
 }
 
 export async function changeNameAction(_prev: FormState, form: FormData): Promise<FormState> {

@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 import { extractLinks, randomId } from "@/lib/text";
-import type { ClaimView, EntryDraft, EntryKind, EntryView, Relation } from "@/lib/types";
+import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
+import { Ask } from "./Ask";
 import { call, uploadPicture } from "./call";
-import { ClaimAside, ClaimNotices, type ClaimActions } from "./Entry";
+import { ChatMark, ChatPanel } from "./Chat";
+import { useList } from "./context";
+import { GettingAside, GettingNotices } from "./Entry";
+import { IconButton, MoreMenu, type MenuItem } from "./Icon";
 import { LinkCards, usePreviews } from "./Links";
 
 // A list is written like a page of a document: a run of blocks, each a gift
@@ -57,21 +61,23 @@ interface Props {
   /** "list" for the list's own entries; "ideas" for the writer's ideas on someone else's list. */
   scope: "list" | "ideas";
   initial: EntryView[];
-  relation: Relation;
-  /** The latest known claim on each entry, for writers who are allowed to see them. */
-  claims: Map<string, ClaimView | null>;
-  actions: ClaimActions;
-  hiddenIds?: Set<string>;
+  /** Show only the gifts, leaving the notes between them out of sight. */
+  hideNotes?: boolean;
+  /** Told whether anything written here is a note. */
+  onHasNotes?(has: boolean): void;
   allowNotes: boolean;
   /** Shown in the empty gift at the end. */
   invitation: string;
-  /** Nothing leaves the page: used to show the editor off with made-up content. */
-  offline?: boolean;
   onState(state: SaveState): void;
+  /** Told after each save how many gifts are now set aside from the list. */
+  onSaved?(result: { removed: number }): void;
+  /** Told when something is removed, with the way to bring it back. */
+  onRemoved?(what: { text: string; undo(): void }): void;
   onProblem(message: string): void;
 }
 
-export function Editor({ slug, scope, initial, relation, claims, actions, hiddenIds, allowNotes, invitation, offline, onState, onProblem }: Props) {
+export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
+  const { offline, savers, relation, refresh } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ id: string; field: FieldName; end: boolean; n: number } | null>(null);
@@ -100,6 +106,7 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
       if (payload === sent.current) return;
       if (offline) {
         sent.current = payload;
+        onState("saved");
         return;
       }
       if (inFlight.current && !leaving) {
@@ -109,9 +116,14 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
       inFlight.current = true;
       onState("saving");
       try {
-        await call("PUT", `/api/lists/${slug}/entries`, { scope, entries }, leaving);
+        const result = await call<{ removed: number }>("PUT", `/api/lists/${slug}/entries`, { scope, entries }, leaving);
         sent.current = payload;
         onState("saved");
+        onSaved?.(result);
+        // Someone who can say what they are getting needs that offered on
+        // what they have just written, without waiting for the page's next
+        // regular look at the server.
+        if (relation.seesClaims) void refresh();
       } catch (e) {
         onState("failed");
         onProblem(e instanceof Error ? e.message : "That couldn’t be saved.");
@@ -121,17 +133,44 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
       }
       if (JSON.stringify(written(latest.current)) !== sent.current && !timer.current) timer.current = setTimeout(() => void save(), 300);
     },
-    [offline, onProblem, onState, scope, slug],
+    [offline, onProblem, onSaved, onState, refresh, relation.seesClaims, scope, slug],
   );
 
   useEffect(() => {
-    if (JSON.stringify(written(blocks)) === sent.current) return;
+    if (JSON.stringify(written(blocks)) === sent.current) {
+      // Back to what is saved, as after typing a letter and deleting it:
+      // there is nothing left to wait for, unless a save is on its way.
+      if (!inFlight.current) onState("saved");
+      return;
+    }
+    // Said from the first keystroke, so the page never claims that
+    // everything is saved while something is still waiting to be.
+    onState("saving");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = undefined;
       void save();
     }, 700);
-  }, [blocks, save]);
+  }, [blocks, onState, save]);
+
+  // Asked for by anything that needs the saved list to be the one on screen.
+  const settle = useCallback(async (): Promise<boolean> => {
+    for (let tries = 0; tries < 50; tries++) {
+      if (inFlight.current) {
+        await new Promise((done) => setTimeout(done, 100));
+        continue;
+      }
+      if (JSON.stringify(written(latest.current)) === sent.current) return true;
+      await save();
+      // Still not sent, with nothing on its way: that attempt failed.
+      if (!inFlight.current && JSON.stringify(written(latest.current)) !== sent.current) return false;
+    }
+    return false;
+  }, [save]);
+  useEffect(() => {
+    savers.add(settle);
+    return () => void savers.delete(settle);
+  }, [savers, settle]);
 
   useEffect(() => {
     const flush = () => {
@@ -146,6 +185,9 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
       void save(true);
     };
   }, [save]);
+
+  const hasNotes = blocks.some((b) => b.kind === "note" && !isBlank(b));
+  useEffect(() => onHasNotes?.(hasNotes), [hasNotes, onHasNotes]);
 
   /* ---------- where the cursor is ---------- */
 
@@ -207,17 +249,44 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
     else insertAt(index + 1);
   };
 
+  // With the notes put out of sight, the editor works as if they weren't
+  // there: moving and removing go by the gifts that can be seen.
+  const unseen = (b: Block | undefined) => Boolean(hideNotes) && b?.kind === "note";
+  const seenFrom = (index: number, by: 1 | -1): number => {
+    let at = index + by;
+    while (unseen(blocks[at])) at += by;
+    return at;
+  };
+
   const remove = (index: number) => {
-    const before = blocks[index - 1];
-    const after = blocks[index + 1];
+    const gone = blocks[index];
+    const before = blocks[seenFrom(index, -1)];
+    const after = blocks[seenFrom(index, 1)];
     setBlocks((bs) => withDraft(bs.filter((_, i) => i !== index)));
+    if (gone && !isBlank(gone)) {
+      onRemoved?.({
+        text: gone.kind === "note" ? "Note removed." : gone.title ? `“${gone.title}” removed.` : "Gift removed.",
+        // Goes back where it was, or as near as the list now allows. Sending
+        // it again is also what tells the server to bring it back.
+        undo: () => {
+          setBlocks((bs) => (bs.some((b) => b.id === gone.id) ? bs : withDraft([...bs.slice(0, Math.min(index, bs.length - 1)), gone, ...bs.slice(Math.min(index, bs.length - 1))])));
+          focus(gone.id, gone.kind === "gift" ? "title" : "body");
+        },
+      });
+    }
     if (before) focus(before.id, before.kind === "gift" && !before.body ? "title" : "body");
     else if (after) focus(after.id, "title", false);
     else setActiveId(null);
   };
 
+  // The last block is the empty one waiting to be written in, which stays last.
+  const canMove = (index: number, by: 1 | -1): boolean => {
+    const to = seenFrom(index, by);
+    return to >= 0 && to < blocks.length - 1;
+  };
   const move = (index: number, by: 1 | -1) => {
-    const to = index + by;
+    if (!canMove(index, by)) return;
+    const to = seenFrom(index, by);
     setBlocks((bs) => {
       if (to < 0 || to >= bs.length) return bs;
       const next = [...bs];
@@ -226,10 +295,24 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
     });
   };
 
+  // A gift that has reached the server may already have people getting it,
+  // which its author can't be told. So it is never changed into a note where
+  // it stands: the gift is taken off the list, to wait with the removed gifts
+  // and everything that hangs off it, and a new note is written in its place.
+  const [turning, setTurning] = useState<Block | null>(null);
+  const isSavedGift = (id: string) => inFlight.current || (JSON.parse(sent.current) as Block[]).some((e) => e.id === id && e.kind === "gift");
+  // There is no undoing this from the page afterwards. The note can be
+  // edited straight away, and undoing would have to throw those words away;
+  // the gift is with the removed gifts if it is wanted back.
+  const turnIntoNote = (b: Block) => {
+    const made: Block = { id: randomId(), kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null };
+    setBlocks((bs) => withDraft(bs.map((x) => (x.id === b.id ? made : x))));
+    focus(made.id, "body");
+  };
   const switchKind = (b: Block) => {
     if (b.kind === "gift") {
-      change(b.id, { kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null });
-      focus(b.id, "body");
+      if (isSavedGift(b.id)) setTurning(b);
+      else turnIntoNote(b);
     } else {
       const [first, ...rest] = b.body.split("\n");
       change(b.id, { kind: "gift", title: first.trim(), body: rest.join("\n").trim() });
@@ -283,8 +366,11 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
         if (!isDraft) focus(b.id, "body");
         return;
       }
-      // Enter on an empty last line ends this entry and starts the next.
-      if (atEnd && (el.value === "" || el.value.endsWith("\n"))) {
+      // Enter on an empty last line ends this entry and starts the next. A note
+      // is allowed one blank line, to start a new paragraph, and ends at a second.
+      const lineIsEmpty = el.value === "" || el.value.endsWith("\n");
+      const ends = b.kind === "note" ? el.value === "" || el.value.endsWith("\n\n") : lineIsEmpty;
+      if (atEnd && ends) {
         e.preventDefault();
         if (el.value !== "") change(b.id, { body: el.value.replace(/\n+$/, "") });
         if (!(b.kind === "note" && isBlank(b))) continueBelow(index);
@@ -310,6 +396,24 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
 
   return (
     <div ref={root} style={{ display: "contents" }}>
+      {turning && (
+        <Ask
+          title="Turn this gift into a note?"
+          yes="Make it a note"
+          no="Keep it as a gift"
+          onYes={() => {
+            turnIntoNote(turning);
+            setTurning(null);
+          }}
+          onNo={() => {
+            focus(turning.id, "title");
+            setTurning(null);
+          }}
+        >
+          <p>That takes the gift off the list. Anyone who has already said they’re getting it may still see it.</p>
+          <p>You’ll find it under Removed gifts if you want it back.</p>
+        </Ask>
+      )}
       <input
         ref={picker}
         type="file"
@@ -325,24 +429,21 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
         <Row
           key={b.id}
           block={b}
-          index={index}
-          count={blocks.length}
+          canMoveUp={canMove(index, -1)}
+          canMoveDown={canMove(index, 1)}
           active={activeId === b.id}
           draft={index === blocks.length - 1 && isBlank(b)}
-          hidden={hiddenIds?.has(b.id) ?? false}
-          live={!offline}
+          hidden={Boolean(hideNotes) && b.kind === "note" && activeId !== b.id}
           busyPicture={busyPicture === b.id}
-          allowNotes={allowNotes}
+          allowNotes={allowNotes && !hideNotes}
           invitation={invitation}
-          relation={relation}
-          claim={claims.get(b.id)}
-          actions={actions}
           onActive={() => setActiveId(b.id)}
           onChange={(patch) => change(b.id, patch)}
           onKeys={(field) => keys(b, index, field)}
           onPaste={pastePicture(b)}
           onInsertAbove={() => insertAt(index)}
           onInsertBelow={() => continueBelow(index)}
+          onRefocus={() => focus(b.id, b.kind === "gift" ? "title" : "body")}
           onMove={(by) => move(index, by)}
           onRemove={() => remove(index)}
           onSwitchKind={() => switchKind(b)}
@@ -355,24 +456,22 @@ export function Editor({ slug, scope, initial, relation, claims, actions, hidden
 
 interface RowProps {
   block: Block;
-  index: number;
-  count: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   active: boolean;
   draft: boolean;
   hidden: boolean;
-  live: boolean;
   busyPicture: boolean;
   allowNotes: boolean;
   invitation: string;
-  relation: Relation;
-  claim: ClaimView | null | undefined;
-  actions: ClaimActions;
   onActive(): void;
   onChange(patch: Partial<Block>): void;
   onKeys(field: FieldName): (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   onPaste(e: ClipboardEvent<HTMLTextAreaElement>): void;
   onInsertAbove(): void;
   onInsertBelow(): void;
+  /** Puts the cursor back in this entry's text. */
+  onRefocus(): void;
   onMove(by: 1 | -1): void;
   onRemove(): void;
   onSwitchKind(): void;
@@ -382,9 +481,21 @@ interface RowProps {
 /** One block being written. Laid out exactly as it will read, so nothing jumps when you stop typing. */
 function Row(p: RowProps) {
   const { block: b, active, draft } = p;
-  const previews = usePreviews(extractLinks(b.body), p.live);
+  const { live, status } = useList();
+  // Who is getting it, for a writer allowed to know. The words themselves are the editor's own.
+  const known = status.get(b.id);
+  const previews = usePreviews(extractLinks(b.body), live);
   const borrowable = b.kind === "gift" && !b.image ? previews.find((l) => l.image)?.image : undefined;
   const classes = ["entry", b.kind, active ? "is-active" : "", draft ? "is-draft" : "", p.hidden ? "is-hidden" : ""].filter(Boolean).join(" ");
+  // The less common things to do to an entry, written out in words in its menu.
+  const menu: MenuItem[] = [];
+  if (b.kind === "gift") {
+    menu.push({ label: p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture", disabled: p.busyPicture, run: p.onChoosePicture });
+    if (borrowable) menu.push({ label: "Use the link’s picture", run: () => p.onChange({ image: borrowable }) });
+    if (b.image) menu.push({ label: "Remove picture", run: () => p.onChange({ image: null }) });
+  }
+  if (p.allowNotes) menu.push({ label: b.kind === "gift" ? "Make it a note" : "Make it a gift", run: p.onSwitchKind });
+
   // Keeps the cursor where it is when something in the margin is pressed.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
@@ -439,45 +550,18 @@ function Row(p: RowProps) {
           </div>
         )}
         <LinkCards previews={previews} />
-        <ClaimNotices id={b.id} claim={p.claim} actions={p.actions} />
+        {!draft && <GettingNotices entry={known} />}
+        {!draft && b.kind === "gift" && <ChatMark entry={known} />}
       </div>
-      {b.kind === "gift" && !draft ? <ClaimAside id={b.id} claim={p.claim} relation={p.relation} actions={p.actions} /> : <div className="entry-aside" />}
+      {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
+      {!draft && b.kind === "gift" && <ChatPanel entry={known} />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
-          <span className="moves">
-            <button type="button" title="Move up" aria-label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)}>
-              ↑
-            </button>
-            <button type="button" title="Move down" aria-label="Move down" disabled={p.index >= p.count - 2} onClick={() => p.onMove(1)}>
-              ↓
-            </button>
-          </span>
-          {b.kind === "gift" && (
-            <button type="button" disabled={p.busyPicture} onClick={p.onChoosePicture}>
-              {p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture"}
-            </button>
-          )}
-          {borrowable && (
-            <button type="button" onClick={() => p.onChange({ image: borrowable })}>
-              Use the link’s picture
-            </button>
-          )}
-          {b.image && (
-            <button type="button" onClick={() => p.onChange({ image: null })}>
-              Remove picture
-            </button>
-          )}
-          {p.allowNotes && (
-            <button type="button" onClick={p.onSwitchKind}>
-              {b.kind === "gift" ? "Make it a note" : "Make it a gift"}
-            </button>
-          )}
-          <button type="button" className="touch-only" onClick={p.onInsertBelow}>
-            Add one below
-          </button>
-          <button type="button" className="danger" onClick={p.onRemove}>
-            Remove
-          </button>
+          <IconButton icon="up" label="Move up" disabled={!p.canMoveUp} onClick={() => p.onMove(-1)} />
+          <IconButton icon="down" label="Move down" disabled={!p.canMoveDown} onClick={() => p.onMove(1)} />
+          <IconButton icon="plus" label="Add one below" className="touch-only" onClick={p.onInsertBelow} />
+          <MoreMenu items={menu} onLeave={p.onRefocus} />
+          <IconButton icon="trash" label="Remove" className="danger" onClick={p.onRemove} />
         </div>
       )}
     </article>

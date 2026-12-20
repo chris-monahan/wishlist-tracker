@@ -25,6 +25,13 @@ export async function saveImage(db: Db, ownerId: string, bytes: Uint8Array): Pro
   return `/img/${id}`;
 }
 
+/** Several pictures in one go, by id. Any that aren't there are simply absent. */
+export async function loadImages(db: Db, ids: string[]): Promise<Map<string, { mime: string; bytes: Uint8Array }>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db.selectFrom("images").select(["id", "mime", "bytes"]).where("id", "in", ids).execute();
+  return new Map(rows.map((r) => [r.id, { mime: r.mime, bytes: r.bytes }]));
+}
+
 export async function loadImage(db: Db, id: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
   const row = await db.selectFrom("images").select(["mime", "bytes"]).where("id", "=", id).executeTakeFirst();
   return row ?? null;

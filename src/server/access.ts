@@ -1,5 +1,5 @@
 import type { Relation } from "@/lib/types";
-import type { Db, ListsTable, Trx } from "./db/types";
+import type { Db, EntriesTable, ListsTable, Trx } from "./db/types";
 
 // The one place that decides what a viewer is to a list. Pages and rules ask
 // for a Relation and branch on it; nothing else compares ids to decide access.
@@ -22,6 +22,19 @@ export function relationFor(list: ListFacts, viewerId: string | null, shared: bo
   if (viewerId != null && shared) return { role: "giver", canEdit: false, seesClaims: true, canClaim: true, canSuggest: true };
   if (list.link_access) return { role: "visitor", canEdit: false, seesClaims: false, canClaim: false, canSuggest: false };
   return NONE;
+}
+
+/**
+ * Whether something taken off a list is still in front of this viewer. It
+ * lives on only for the people getting it. Whoever took it off is not among
+ * them, even if they had said they were getting it: for a list's own gift
+ * that is the list's author, who finds it with the removed gifts instead,
+ * and for an idea, the person who added it. The list and the secret chat
+ * both ask here, so neither shows what the other hides.
+ */
+export function seesRemoved(entry: Pick<EntriesTable, "suggestion" | "added_by">, relation: Relation, viewerId: string | null, getting: boolean): boolean {
+  const tookItOff = entry.suggestion ? entry.added_by === viewerId : relation.canEdit;
+  return !tookItOff && getting;
 }
 
 export async function isSharedWith(db: Db | Trx, listId: string, userId: string): Promise<boolean> {

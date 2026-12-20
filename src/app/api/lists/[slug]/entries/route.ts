@@ -7,5 +7,5 @@ export const PUT = endpoint<{ slug: string }>(async ({ req, params, db, user }) 
   const list = await getListBySlug(db, params.slug);
   if (!list) throw new AppError(404, "That list isn’t here any more.");
   const body = await jsonBody(req);
-  await saveEntries(db, list, me.id, body.scope === "ideas" ? "ideas" : "list", body.entries);
+  return saveEntries(db, list, me.id, body.scope === "ideas" ? "ideas" : "list", body.entries);
 });

@@ -4,8 +4,9 @@ A small site where a family or a group of friends keep their wish lists and
 quietly sort out between themselves who is getting what.
 
 Each person writes a list the way they would write a page of a document.
-Everyone else can read it, claim things from it, and add ideas of their own.
-The person a list is for never sees what has been claimed.
+Everyone else can read it, say what they are getting from it, talk that over
+between themselves, and add ideas of their own. The person a list is for
+never sees any of that.
 
 The thinking behind it is in [docs/design.md](docs/design.md).
 
@@ -57,6 +58,10 @@ All settings are environment variables, described in
   password. Set the `SMTP_*` values to send it. Without them the email is
   printed to the server's log instead, which is enough for local use.
 - **Address.** `SITE_URL` is the address used in emailed links.
+- **Looking after the site.** `CRON_SECRET` lets the host's schedule run the
+  daily clearing-out, and `ADMIN_SECRET` lets whoever runs the site put back
+  what someone removed. Both are described under
+  [Looking after it](#looking-after-it).
 
 ## Deploying
 
@@ -66,20 +71,58 @@ database:
 1. Create a MySQL database and set `DATABASE_URL` in the project's
    environment variables (and `MYSQL_SSL=true` if the database requires it).
 2. Set the `SMTP_*` values and `SITE_URL`.
-3. Deploy, visit the site, and make the first account.
+3. Set `CRON_SECRET` to a long random string, so the daily clearing-out can
+   run. The schedule itself is in [vercel.json](vercel.json). Set
+   `ADMIN_SECRET` to another, to be able to put things back for people.
+4. Deploy, visit the site, and make the first account.
 
 A deployment refuses to start without `DATABASE_URL`, because a file on a
 serverless host does not last.
+
+## Looking after it
+
+**The daily clearing-out.** An idea that someone takes off a list is kept,
+out of sight, for at least 48 hours and then deleted by the next daily run,
+along with what was said about it, unless someone else is still getting it.
+The deleting is done by `GET /api/janitor`, which Vercel calls once a day
+at about 04:00 UTC, sending `CRON_SECRET` as a bearer token. It only
+ever runs on the production deployment. A run that is missed or repeated
+does no harm: the next one picks up whatever is due. Nothing else is ever
+deleted this way. A gift taken off a list by its author is kept until the
+list itself is deleted.
+
+**Putting back what someone removed.** Whoever holds `ADMIN_SECRET` can put
+back everything of one kind that a person has removed and that is still
+kept, by sending `POST /api/restore` with the secret as a bearer token:
+
+```sh
+curl -X POST https://your-site.example/api/restore \
+  -H "Authorization: Bearer $ADMIN_SECRET" \
+  -H "Content-Type: application/json" \
+  --data '{"entity": "giftSuggestions", "user": "someone@example.com"}'
+```
+
+- `entity` is `gifts`, for gifts taken off the lists that person wrote, or
+  `giftSuggestions`, for ideas they took off other people's lists.
+- `user` is the person's id or their email address.
+
+The answer lists what was put back and anything that could not be, with the
+reason. Everything comes back with whoever was getting it and whatever was
+said about it. A removed idea can be put back for as long as it is kept: at
+least 48 hours, and longer if someone else is still getting it. The same
+secret also works for running the clearing-out by hand.
 
 ## How it is put together
 
 | Where                 | What                                                              |
 | --------------------- | ----------------------------------------------------------------- |
-| `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, claims |
+| `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, who is getting what, the secret chat |
 | `src/server/access.ts`| The one place that decides what a viewer is to a list             |
+| `src/server/pdf/`     | A list laid out as a PDF, with the font files it carries          |
+| `src/server/upkeep.ts`| What is done to the site from outside its pages: the daily clearing-out, and putting back what someone removed |
 | `src/server/db/`      | The tables, and the choice between MySQL and SQLite               |
 | `src/app/`            | Pages, and the small endpoints the pages call                     |
-| `src/components/list/`| The list page: the editor, an entry as read, link cards           |
+| `src/components/list/`| The list page: the editor, an entry as read, the chat, link cards |
 | `src/lib/`            | Types and text helpers shared by the server and the browser       |
 | `tests/`              | Tests of the rules, run against a database held in memory         |
 | `prototype/`          | The static mock-up the design started from                        |
@@ -87,8 +130,15 @@ serverless host does not last.
 Two things are worth knowing before changing anything:
 
 - **Who sees what is decided on the server.** `buildView` in
-  `src/server/lists.ts` leaves claims, and ideas added by others, out of what
-  is sent to anyone who must not see them. Nothing is hidden in the page.
+  `src/server/lists.ts` leaves who is getting what, the secret chat, and
+  ideas added by others, out of what is sent to anyone who must not see
+  them. Nothing is hidden in the page. A PDF of a list is built by
+  `paperList` instead, which reads none of those things for anyone. Who
+  still sees something taken off a list is decided by `seesRemoved` in
+  `src/server/access.ts`, which the list and the chat both ask.
+- **"Claim" is the code's word, not the site's.** One person saying they
+  are getting one gift is a row in `claims`. The pages never use the word,
+  because a gift can be got by several people.
 - **The two databases share one set of queries.** To keep that true, ids are
   random strings made by the app, times are counts of milliseconds, and
   yes/no values are 0 or 1.

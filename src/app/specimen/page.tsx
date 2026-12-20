@@ -1,7 +1,7 @@
 import { ListDocument } from "@/components/list/ListDocument";
 import { asDataUri, COFFEE_SVG, LAMP_SVG } from "@/lib/samples";
 import { extractLinks, hostOf } from "@/lib/text";
-import type { ClaimView, EntryView, LinkPreview, ListView, Person, Relation, Role } from "@/lib/types";
+import type { ChatMessage, EntryView, LinkPreview, ListView, Person, Relation, Role } from "@/lib/types";
 
 // Every combination of the parts an entry can have, shown in each way a list
 // can be seen. Nothing here is real or saved: it is for checking by eye that
@@ -47,7 +47,7 @@ const PARTS: Part[] = [
   { title: "A very long title that runs on and on, to show how a heading wraps when someone gets carried away naming the thing they want" },
   { body: "A description with no title above it, which can happen if someone clears the first line." },
   { image: coffee },
-  { kind: "note", body: "A note between gifts. Nobody can claim it; it’s just something the writer wanted to say." },
+  { kind: "note", body: "A note between gifts. It isn’t something to give; it’s just something the writer wanted to say." },
   { kind: "note", body: `A longer note, with a link in it (${D}) and a second paragraph.\n\nSmall things are best this year. We’re short on cupboards.` },
 ];
 
@@ -55,7 +55,11 @@ const me: Person = { id: "me", name: "Robin" };
 const author: Person = { id: "author", name: "Alex" };
 const other: Person = { id: "other", name: "Sam" };
 
-function entries(prefix: string, claims: Record<number, ClaimView> = {}): EntryView[] {
+/** Who is getting an entry, as the page is told it. */
+type Getting = Pick<EntryView, "getting" | "mine" | "changed">;
+const nobody: Getting = { getting: [], mine: false, changed: false };
+
+function entries(prefix: string, getting: Record<number, Getting> = {}): EntryView[] {
   return PARTS.map((p, i) => {
     const body = p.body ?? "";
     return {
@@ -65,7 +69,7 @@ function entries(prefix: string, claims: Record<number, ClaimView> = {}): EntryV
       body,
       image: p.image ?? null,
       links: extractLinks(body).map((url) => ({ url, host: hostOf(url), title: null, site: null, image: null, fetched: true, ...PREVIEWS[url] })),
-      ...(prefix === "own" || prefix === "visitor" ? {} : { claim: claims[i] ?? null }),
+      ...(prefix === "own" || prefix === "visitor" || p.kind === "note" ? {} : { ...(getting[i] ?? nobody), chat: CHATTED[i] ?? { said: 0, newest: 0 } }),
     };
   });
 }
@@ -77,36 +81,69 @@ const RELATIONS: Record<Exclude<Role, "none">, Relation> = {
   visitor: { role: "visitor", canEdit: false, seesClaims: false, canClaim: false, canSuggest: false },
 };
 
-const byOther: ClaimView = { by: other, mine: false, changed: false };
-const byMe: ClaimView = { by: me, mine: true, changed: false };
-const CLAIMS = { 1: byOther, 3: byMe, 6: { ...byMe, changed: true }, 9: { ...byOther, by: { id: "long", name: "Bartholomew Featherstonehaugh" } } };
+const third: Person = { id: "third", name: "Bartholomew Featherstonehaugh" };
+const byOther: Getting = { getting: [other], mine: false, changed: false };
+const byMe: Getting = { getting: [me], mine: true, changed: false };
+const crowd: Person[] = [other, third, { id: "fourth", name: "Jo" }, { id: "fifth", name: "Priya" }, { id: "sixth", name: "Tomasz" }, { id: "seventh", name: "Mei" }];
+const GETTING: Record<number, Getting> = {
+  // A crowd on the shortest gift there is, and one that includes the viewer on a gift with more to it.
+  0: { getting: crowd, mine: false, changed: false },
+  7: { getting: [me, ...crowd.slice(0, 5)], mine: true, changed: false },
+  1: byOther,
+  3: byMe,
+  5: { getting: [me, other], mine: true, changed: false },
+  6: { getting: [me], mine: true, changed: true },
+  9: { getting: [other, third, { id: "fourth", name: "Jo" }], mine: false, changed: false },
+};
 
-const idea = (prefix: string, n: number, by: Person, title: string, claim: ClaimView | null): EntryView => ({
+/** Which sample gifts have something said about them: one with news, one already read. */
+const CHATTED: Record<number, { said: number; newest: number }> = { 1: { said: 1, newest: 1 }, 5: { said: 3, newest: 0 } };
+
+const said = (id: string, by: Person, body: string, minutesAgo: number): ChatMessage => ({ id, kind: "said", by, mine: by === me, body, at: Date.now() - minutesAgo * 60_000 });
+const event = (id: string, by: Person, kind: "getting" | "not_getting", minutesAgo: number): ChatMessage => ({ id, kind, by, mine: by === me, body: "", at: Date.now() - minutesAgo * 60_000 });
+
+/** Made-up conversations for the gifts above, keyed by the entry they belong to. */
+function chats(prefix: string): Record<string, ChatMessage[]> {
+  return {
+    [`${prefix}-entry-01`]: [event("a1", other, "getting", 3000), said("a2", other, "Ordered it this morning. Should arrive by the 20th.", 2990)],
+    [`${prefix}-entry-05`]: [
+      event("b1", other, "getting", 5000),
+      said("b2", other, "I’ll get the blue one unless anyone objects.", 4990),
+      event("b3", third, "getting", 4000),
+      event("b4", third, "not_getting", 3900),
+      event("b5", me, "getting", 200),
+      said("b6", me, "Then I’ll get the green, so they’re a pair.", 190),
+      said("b7", other, "Perfect.\nShall we wrap them together?", 45),
+    ],
+  };
+}
+
+const idea = (prefix: string, n: number, by: Person, title: string, getting: Getting): EntryView => ({
   id: `${prefix}-idea-${n}`,
   kind: "gift",
   title,
   body: "An idea from someone other than the list’s writer.",
   image: null,
   links: [],
-  claim,
+  ...getting,
   suggestedBy: by,
 });
 
 const removed = (prefix: string): EntryView => ({
   id: `${prefix}-removed-entry`,
   kind: "gift",
-  title: "Something taken off the list after being claimed",
+  title: "Something taken off the list after you said you’d get it",
   body: SHORT,
   image: null,
   links: [],
-  claim: byMe,
+  ...byMe,
   removed: true,
 });
 
 const VIEWS: { label: string; view: ListView }[] = [
   {
     label: "Your own list, as you write it. Click into anything to change it.",
-    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [] },
+    view: { list: { id: "own", slug: "own", title: "Robin’s Christmas List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: entries("own"), ideas: [], lastVisit: 0, removedCount: 2 },
   },
   {
     label: "Someone else’s list, when you’re signed in",
@@ -114,8 +151,9 @@ const VIEWS: { label: string; view: ListView }[] = [
       list: { id: "giver", slug: "giver", title: "Alex’s Christmas List", forSelf: true, author },
       relation: RELATIONS.giver,
       viewer: me,
-      entries: [...entries("giver", CLAIMS), removed("giver")],
-      ideas: [idea("giver", 1, other, "An idea Sam added", null), idea("giver", 2, other, "Another, already claimed", byMe), idea("giver", 3, me, "An idea you added yourself", null)],
+      entries: [...entries("giver", GETTING), removed("giver")],
+      lastVisit: 0, removedCount: 0,
+      ideas: [idea("giver", 1, other, "An idea Sam added", nobody), idea("giver", 2, other, "Another, which you’re getting", byMe), idea("giver", 3, me, "An idea you added yourself", nobody)],
     },
   },
   {
@@ -124,25 +162,26 @@ const VIEWS: { label: string; view: ListView }[] = [
       list: { id: "keeper", slug: "keeper", title: "Xmas for the little one", forSelf: false, author: me },
       relation: RELATIONS.keeper,
       viewer: me,
-      entries: entries("keeper", CLAIMS),
-      ideas: [idea("keeper", 1, other, "An idea Sam added", null)],
+      entries: entries("keeper", GETTING),
+      lastVisit: 0, removedCount: 0,
+      ideas: [idea("keeper", 1, other, "An idea Sam added", nobody)],
     },
   },
   {
     label: "A list someone else keeps for a third person",
-    view: { list: { id: "kept", slug: "kept", title: "Birthday list for Grandad", forSelf: false, author }, relation: RELATIONS.giver, viewer: me, entries: entries("kept", CLAIMS).slice(0, 4), ideas: [] },
+    view: { list: { id: "kept", slug: "kept", title: "Birthday list for Grandad", forSelf: false, author }, relation: RELATIONS.giver, viewer: me, entries: entries("kept", GETTING).slice(0, 4), ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "Any list, when you’re not signed in",
-    view: { list: { id: "visitor", slug: "visitor", title: "Alex’s Christmas List", forSelf: true, author }, relation: RELATIONS.visitor, viewer: null, entries: entries("visitor"), ideas: [] },
+    view: { list: { id: "visitor", slug: "visitor", title: "Alex’s Christmas List", forSelf: true, author }, relation: RELATIONS.visitor, viewer: null, entries: entries("visitor"), ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "A list with nothing on it yet, as its writer",
-    view: { list: { id: "empty-own", slug: "empty-own", title: "Robin’s Birthday List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: [], ideas: [] },
+    view: { list: { id: "empty-own", slug: "empty-own", title: "Robin’s Birthday List", forSelf: true, author: me }, relation: RELATIONS.recipient, viewer: me, entries: [], ideas: [], lastVisit: 0, removedCount: 0 },
   },
   {
     label: "A list with nothing on it yet, signed in as someone else",
-    view: { list: { id: "empty-giver", slug: "empty-giver", title: "Alex’s Birthday List", forSelf: true, author }, relation: RELATIONS.giver, viewer: me, entries: [], ideas: [] },
+    view: { list: { id: "empty-giver", slug: "empty-giver", title: "Alex’s Birthday List", forSelf: true, author }, relation: RELATIONS.giver, viewer: me, entries: [], ideas: [], lastVisit: 0, removedCount: 0 },
   },
 ];
 
@@ -152,7 +191,7 @@ export default function SpecimenPage() {
       {VIEWS.map(({ label, view }) => (
         <div key={view.list.id}>
           <p className="spec-label">{label}</p>
-          <ListDocument initial={view} offline />
+          <ListDocument initial={view} offline sampleChats={chats(view.list.id)} />
         </div>
       ))}
     </main>

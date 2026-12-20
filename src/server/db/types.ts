@@ -91,19 +91,41 @@ export interface EntriesTable {
   added_by: string;
   /** 1 for an idea added by someone other than the author, hidden from a list's recipient. */
   suggestion: number;
-  /** Set when an entry is taken off the list while someone has it claimed. */
+  /** Set when an entry has been taken off its list but is being kept, so it can be put back. */
   removed_at: number | null;
   /** Changes only when the words or picture change, not when entries are reordered. */
   content_at: number;
   created_at: number;
 }
 
+/** One person saying they are getting one entry. Several people may say so about the same entry. */
 export interface ClaimsTable {
   entry_id: string;
   user_id: string;
   created_at: number;
-  /** The entry's content_at the claimer has most recently seen. */
+  /** The entry's content_at this person has most recently seen. */
   seen_content_at: number;
+}
+
+/**
+ * One line of the secret chat on a gift. "said" is something a person typed.
+ * The other two kinds are written by the app when someone says they are
+ * getting the gift, or changes their mind.
+ */
+export interface MessagesTable {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  kind: "said" | "getting" | "not_getting";
+  body: string;
+  created_at: number;
+}
+
+/** When each person last looked at each list, so what has been said since can be pointed out. */
+export interface ListVisitsTable {
+  list_id: string;
+  user_id: string;
+  seen_at: number;
 }
 
 export interface ImagesTable {
@@ -141,6 +163,8 @@ export interface Database {
   list_access: ListAccessTable;
   entries: EntriesTable;
   claims: ClaimsTable;
+  messages: MessagesTable;
+  list_visits: ListVisitsTable;
   images: ImagesTable;
   link_previews: LinkPreviewsTable;
   meta: MetaTable;

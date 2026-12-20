@@ -1,0 +1,6 @@
+# Every text file is kept with Unix line endings, in the repository and on disk,
+# whatever machine it is edited on. Without this, files drift between the two
+# kinds and show up in diffs as changed on every line.
+* text=auto eol=lf
+# Font files are not text.
+*.woff binary

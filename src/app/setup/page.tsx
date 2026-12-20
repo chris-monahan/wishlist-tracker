@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { setUpAction } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
-import { PageHead, SiteStrip } from "@/components/SiteStrip";
+import { Slip } from "@/components/Slip";
 import { needsSetup } from "@/server/auth";
 import { getDb } from "@/server/db";
 
@@ -12,11 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function SetupPage() {
   if (!(await needsSetup(await getDb()))) redirect("/login");
   return (
-    <main>
-      <SiteStrip user={null} />
-      <PageHead title="Let’s get this set up">
-        <p className="byline">You’re the first one here. Make your account, and you’ll get a link to pass on to everyone else.</p>
-      </PageHead>
+    <Slip user={null} title="Let’s get this set up" lead="You’re the first one here. Make your account, and you’ll get a link to pass on to everyone else.">
       <ActionForm
         action={setUpAction}
         fields={[
@@ -27,6 +23,6 @@ export default async function SetupPage() {
         submit="Start"
         prominent
       />
-    </main>
+    </Slip>
   );
 }
