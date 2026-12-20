@@ -199,6 +199,11 @@ too. If someone else is getting it, they are told it has gone and it stays
 in front of them until they let go. Undoing the removal brings back the idea
 with everyone who was getting it and everything said about it.
 
+A removed idea is not deleted on the spot. It is kept out of sight for two
+days, and only then deleted, by a clearing-out that runs once a day. The app
+is small and among family, and it is better to err on the side of deleting
+less.
+
 ### Lists kept for someone else
 
 A person can keep a list on behalf of someone who will not use the app

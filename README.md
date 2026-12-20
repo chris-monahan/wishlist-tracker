@@ -58,6 +58,8 @@ All settings are environment variables, described in
   password. Set the `SMTP_*` values to send it. Without them the email is
   printed to the server's log instead, which is enough for local use.
 - **Address.** `SITE_URL` is the address used in emailed links.
+- **Looking after the site.** `CRON_SECRET` lets the host's schedule run the
+  daily clearing-out described under [Looking after it](#looking-after-it).
 
 ## Deploying
 
@@ -67,10 +69,23 @@ database:
 1. Create a MySQL database and set `DATABASE_URL` in the project's
    environment variables (and `MYSQL_SSL=true` if the database requires it).
 2. Set the `SMTP_*` values and `SITE_URL`.
-3. Deploy, visit the site, and make the first account.
+3. Set `CRON_SECRET` to a long random string, so the daily clearing-out can
+   run. The schedule itself is in [vercel.json](vercel.json).
+4. Deploy, visit the site, and make the first account.
 
 A deployment refuses to start without `DATABASE_URL`, because a file on a
 serverless host does not last.
+
+## Looking after it
+
+**The daily clearing-out.** An idea that someone takes off a list is kept,
+out of sight, for 48 hours and then deleted along with what was said about
+it. The deleting is done by `GET /api/janitor`, which Vercel calls once a
+day at about 04:00 UTC, sending `CRON_SECRET` as a bearer token. It only
+ever runs on the production deployment. A run that is missed or repeated
+does no harm: the next one picks up whatever is due. Nothing else is ever
+deleted this way. A gift taken off a list by its author is kept until the
+list itself is deleted.
 
 ## How it is put together
 
@@ -79,6 +94,7 @@ serverless host does not last.
 | `src/server/`         | The rules, with no knowledge of web pages: accounts, lists, who is getting what, the secret chat |
 | `src/server/access.ts`| The one place that decides what a viewer is to a list             |
 | `src/server/pdf/`     | A list laid out as a PDF, with the font files it carries          |
+| `src/server/upkeep.ts`| What is done to the site from outside its pages: the daily clearing-out |
 | `src/server/db/`      | The tables, and the choice between MySQL and SQLite               |
 | `src/app/`            | Pages, and the small endpoints the pages call                     |
 | `src/components/list/`| The list page: the editor, an entry as read, the chat, link cards |

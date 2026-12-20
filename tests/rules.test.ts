@@ -238,14 +238,16 @@ describe("ideas added by others", () => {
     expect(view.ideas[0]).toMatchObject({ suggestedBy: { name: "Ben" }, mine: true });
   });
 
-  it("are deleted when their adder removes them, unless someone else is getting them", async () => {
+  it("go from sight when their adder removes them, except for someone else who is getting them", async () => {
     await claimEntry(w.db, scarf.id, w.cleo.id);
     await saveEntries(w.db, adas, w.ben.id, "ideas", []);
     expect((await buildView(w.db, adas, person(w.ben)))!.ideas).toEqual([]);
     expect((await buildView(w.db, adas, person(w.cleo)))!.ideas[0]).toMatchObject({ removed: true, mine: true });
-    // It was only being kept for Cleo, and goes when she lets go.
+    // It was only being shown for Cleo, and nobody sees it once she lets go.
+    // Deleting it is left to the regular clearing-out.
     await unclaimEntry(w.db, scarf.id, w.cleo.id);
-    expect(await w.db.selectFrom("entries").select("id").where("id", "=", scarf.id).execute()).toEqual([]);
+    expect((await buildView(w.db, adas, person(w.cleo)))!.ideas).toEqual([]);
+    expect(await w.db.selectFrom("entries").select("id").where("id", "=", scarf.id).execute()).toHaveLength(1);
   });
 
   it("never reach the person the list is for, or a visitor", async () => {

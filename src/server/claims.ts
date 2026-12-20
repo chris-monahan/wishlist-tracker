@@ -84,19 +84,13 @@ async function announce(db: Db | Trx, entryId: string, userId: string, kind: "ge
 }
 
 export async function unclaimEntry(db: Db, entryId: string, userId: string): Promise<void> {
-  const { entry } = await entryForGiver(db, entryId, userId);
+  await entryForGiver(db, entryId, userId);
   await db.transaction().execute(async (trx) => {
     const result = await trx.deleteFrom("claims").where("entry_id", "=", entryId).where("user_id", "=", userId).executeTakeFirst();
     if (Number(result.numDeletedRows) === 0) throw new AppError(409, "You weren’t down as getting that.");
     await announce(trx, entryId, userId, "not_getting");
-    // A removed gift from the list itself is kept so its author can put it
-    // back. A removed idea has no such place to wait in; it was only being
-    // kept for the people getting it, and goes with the last of them.
-    // Whoever added the idea doesn't count: taking it off took them off it.
-    if (entry.removed_at != null && entry.suggestion) {
-      const left = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", entryId).where("user_id", "!=", entry.added_by).executeTakeFirst();
-      if (!left) await destroyEntries(trx, [entryId]);
-    }
+    // A removed idea that nobody is getting any more is left for the
+    // regular clearing-out, which deletes it once it has been kept its time.
   });
 }
 

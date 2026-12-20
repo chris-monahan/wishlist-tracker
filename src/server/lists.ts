@@ -323,8 +323,8 @@ export const MAX_ENTRIES = 400;
 /**
  * How long a removed idea is kept before it is deleted. Undoing a removal
  * needs only seconds of this. The rest errs on the side of deleting less:
- * nothing on the pages brings such an idea back, but for two days it and
- * what was said about it can still be found in the database.
+ * no page brings such an idea back, but for two days it and what was said
+ * about it are still there to be restored.
  */
 export const REMOVED_IDEA_KEPT_FOR = 48 * 60 * 60 * 1000;
 
@@ -426,24 +426,12 @@ export async function saveEntries(db: Db, list: ListRow, userId: string, scope: 
 
     const toDestroy: string[] = [];
     for (const gone of existing.values()) {
-      const othersGetting = async () =>
-        Boolean(await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).where("user_id", "!=", userId).executeTakeFirst());
-      if (gone.removed_at != null) {
-        // An idea its own author removed, which nobody else is getting, has
-        // been kept as long as it is going to be.
-        if (suggestion && gone.removed_at < at - REMOVED_IDEA_KEPT_FOR && !(await othersGetting())) toDestroy.push(gone.id);
-        continue;
-      }
-      let keep = !suggestion && gone.kind === "gift";
-      if (suggestion) {
-        // An idea is kept while someone else is getting it. One that anyone
-        // has said anything about, or is down as getting, is also kept for
-        // now, so that undoing the removal brings all of that back with it.
-        const said = await trx.selectFrom("messages").select("id").where("entry_id", "=", gone.id).executeTakeFirst();
-        const got = await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).executeTakeFirst();
-        keep = Boolean(said || got);
-      }
-      if (keep) await trx.updateTable("entries").set({ removed_at: at }).where("id", "=", gone.id).execute();
+      if (gone.removed_at != null) continue;
+      // A gift is kept, marked as removed, so it can come back with whoever
+      // was getting it and whatever was said about it: a list's own gifts
+      // until the list goes, an idea for a couple of days. A note is only
+      // words, and goes.
+      if (gone.kind === "gift") await trx.updateTable("entries").set({ removed_at: at }).where("id", "=", gone.id).execute();
       else toDestroy.push(gone.id);
     }
     await destroyEntries(trx, toDestroy);
