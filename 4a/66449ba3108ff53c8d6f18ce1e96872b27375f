@@ -1,0 +1,49 @@
+package.json
+  s_10e0d1aab9512c::t_cf677d3b8cd66a 14-15
+docs/design.md
+  s_10e0d1aab9512c::t_dea2ab89bf426c 119-138,282
+next.config.ts
+  s_10e0d1aab9512c::t_8521d1d4f673cf 6-8
+src/server/pdf/fonts/OFL.txt
+  s_10e0d1aab9512c::t_cf677d3b8cd66a 1-93
+src/server/pdf/fonts.ts
+  s_10e0d1aab9512c::t_c5ad4f574d6ad4 1,37
+  s_10e0d1aab9512c::t_a9d6e0d37bf2c5 2-36,38-41
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_07670b97305c1e 218-241
+src/server/pdf/text.ts
+  s_10e0d1aab9512c::t_06a567d78a9ddc 1-23
+.gitattributes
+  s_10e0d1aab9512c::t_07670b97305c1e 5-6
+src/lib/types.ts
+  s_10e0d1aab9512c::t_07670b97305c1e 100-107
+src/server/pdf/listPdf.tsx
+  s_10e0d1aab9512c::t_08ef8d19e13af6 1-164
+src/server/lists.ts
+  s_10e0d1aab9512c::t_07670b97305c1e 2,282-306
+  s_10e0d1aab9512c::t_9d1244d74bcde9 307-309
+README.md
+  s_10e0d1aab9512c::t_dea2ab89bf426c 81,94-95
+src/app/lists/[slug]/pdf/route.ts
+  s_10e0d1aab9512c::t_31ffe38f8a53e8 1-20
+tests/pdf.test.ts
+  s_10e0d1aab9512c::t_3c851b29f4c4ff 1-149
+package-lock.json
+  s_10e0d1aab9512c::t_df759c3e86b6bf 11-12,28-39,1399-1422,1434-1612,1958-1966,2044-2049,2081-2095,2132-2152,2170-2181,2241-2249,2278-2297,2322-2342,2359-2364,2371-2391,2686-2697,2704-2715,2741-2746,2867-2884,2899-2918,2938-2949,2978-3003,3025-3045,3211-3216,3300-3320,3526-3531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a66449ba3108ff53c8d6f18ce1e96872b27375f",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
