@@ -1,0 +1,51 @@
+src/components/list/context.ts
+  s_10e0d1aab9512c::t_d6111bd811d024 15,17-18,20,27-28
+  s_10e0d1aab9512c::t_23dbcda8aee884 21-26
+src/components/list/Icon.tsx
+  s_10e0d1aab9512c::t_d6111bd811d024 1-13,15-41,44-46,48,50-131
+  s_10e0d1aab9512c::t_23dbcda8aee884 14,42-43,47,49
+src/components/list/Entry.tsx
+  s_10e0d1aab9512c::t_c18a458e0a4191 5,98,101
+src/server/claims.ts
+  s_10e0d1aab9512c::t_21b12672c4fb65 13-15,56-64,66-79
+src/components/list/Editor.tsx
+  s_10e0d1aab9512c::t_c18a458e0a4191 7,474,477
+src/app/globals.css
+  s_10e0d1aab9512c::t_ffbb9d6c83467e 256-258
+  s_10e0d1aab9512c::t_8bcd1b15401b34 113-116,119-120,122,129
+  s_10e0d1aab9512c::t_23dbcda8aee884 246-251,253,255,259-262
+  s_10e0d1aab9512c::t_b08e5181cd9a30 265
+  s_10e0d1aab9512c::t_4f68ed53644548 104-111
+  s_10e0d1aab9512c::t_c18a458e0a4191 112,117-118,263
+  s_10e0d1aab9512c::t_9e949d95003c72 123-125,252,254,264
+tests/chat.test.ts
+  s_10e0d1aab9512c::t_21b12672c4fb65 1-93,95-159
+  s_10e0d1aab9512c::t_092fba126a375e 94
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_9e949d95003c72 113-115
+  s_10e0d1aab9512c::t_d6111bd811d024 87,89,97,99-103,105,111-112,116,123-126,155
+  s_10e0d1aab9512c::t_23dbcda8aee884 88,104,106-110,117-122,173,177
+src/components/list/Chat.tsx
+  s_10e0d1aab9512c::t_9e949d95003c72 59,75-76,78-79,81,159,165
+  s_10e0d1aab9512c::t_23dbcda8aee884 77,80,150,153-156,158
+  s_10e0d1aab9512c::t_1cc9a2c9e510a8 32
+  s_10e0d1aab9512c::t_25ac49b8b0a49f 106-107,117-118
+  s_10e0d1aab9512c::t_c18a458e0a4191 20-26,36,46-52,144
+  s_10e0d1aab9512c::t_d6111bd811d024 7-8,29,34,37-40,56,91-92,94-95,100,140-143,145-148,151-152,157,170-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e1471ec09a188097b198a32b46f95f2dc4c0fe9",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
