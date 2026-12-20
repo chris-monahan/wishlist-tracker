@@ -410,7 +410,7 @@ function Row(p: RowProps) {
   // The less common things to do to an entry, written out in words in its menu.
   const menu: MenuItem[] = [];
   if (b.kind === "gift") {
-    menu.push({ label: p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture", run: p.onChoosePicture });
+    menu.push({ label: p.busyPicture ? "Adding picture…" : b.image ? "Change picture" : "Add a picture", disabled: p.busyPicture, run: p.onChoosePicture });
     if (borrowable) menu.push({ label: "Use the link’s picture", run: () => p.onChange({ image: borrowable }) });
     if (b.image) menu.push({ label: "Remove picture", run: () => p.onChange({ image: null }) });
   }

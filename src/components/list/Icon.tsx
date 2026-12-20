@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 
 // The few small drawings used for controls, all in one thin-line style.
 
@@ -54,8 +54,13 @@ export function IconButton({ icon, label, className, disabled, pressed, onClick 
 
 export interface MenuItem {
   label: string;
+  /** Shown, but not to be chosen just now. */
+  disabled?: boolean;
   run(): void;
 }
+
+/** The least room, in pixels, kept between an open menu and the edge of the screen. */
+const EDGE = 8;
 
 /**
  * A "more" button that opens a short menu of things written out in words.
@@ -66,20 +71,51 @@ export function MoreMenu({ items, onLeave }: { items: MenuItem[]; onLeave(): voi
   const [open, setOpen] = useState(false);
   const [byKeyboard, setByKeyboard] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLSpanElement>(null);
+
+  // The menu hangs from its button, which may be near either edge of the
+  // screen. Wherever that is, it is nudged sideways until all of it shows.
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (!open || !el) return;
+    const place = () => {
+      el.style.transform = "";
+      const box = el.getBoundingClientRect();
+      const room = document.documentElement.clientWidth;
+      const nudge = box.left < EDGE ? EDGE - box.left : box.right > room - EDGE ? Math.max(room - EDGE - box.right, EDGE - box.left) : 0;
+      if (nudge) el.style.transform = `translateX(${Math.round(nudge)}px)`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
-    if (byKeyboard) wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    if (byKeyboard) wrap.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
     const away = (e: PointerEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
+    // Opened with the mouse, the menu never holds the cursor, so Escape is
+    // listened for on the whole page. Only the menu closes: whatever is
+    // being typed underneath is left alone.
+    const escape = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || wrap.current?.contains(e.target as Node)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape, true);
+    };
   }, [open, byKeyboard]);
 
   const keys = (e: KeyboardEvent) => {
     if (!open) return;
-    const all = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const all = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
     const at = all.indexOf(document.activeElement as HTMLElement);
     const go = (to: number) => {
       e.preventDefault();
@@ -110,12 +146,13 @@ export function MoreMenu({ items, onLeave }: { items: MenuItem[]; onLeave(): voi
         <Icon name="more" />
       </button>
       {open && (
-        <span role="menu" className="menu">
+        <span role="menu" className="menu" ref={menu}>
           {items.map((item) => (
             <button
               key={item.label}
               type="button"
               role="menuitem"
+              disabled={item.disabled}
               onClick={() => {
                 setOpen(false);
                 item.run();
