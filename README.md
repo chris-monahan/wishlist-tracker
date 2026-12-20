@@ -84,6 +84,11 @@ database:
 A deployment refuses to start without a database to go to, because a file
 on a serverless host does not last.
 
+Every page asks the database several things in a row, so the app should run
+close to it. [vercel.json](vercel.json) places it in Vercel's London region
+(`lhr1`). If the database is somewhere else, change `regions` there to the
+region nearest to it.
+
 Before deploying, the database can be tried from your own machine. Put the
 same `MYSQL_*` settings in a file called `.env.mysql.local`, which git
 ignores and the app does not read, and then:
