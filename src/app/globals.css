@@ -69,13 +69,14 @@ main { flex: 1; }
 @media (hover: none) { .entry:hover:not(:target)::before { opacity: 0; } }
 
 .entry-body { display: flex; gap: 22px; align-items: flex-start; }
-.entry-text { flex: 1; min-width: 0; max-width: 400px; }
+/* the words take the whole column unless a picture is beside them */
+.entry-text { flex: 1; min-width: 0; }
 .entry-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; overflow-wrap: anywhere; }
 .entry-desc { margin: 6px 0 0; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
 .entry-desc a { color: var(--ink); }
 .entry-pic { flex: none; display: block; width: 170px; aspect-ratio: 7 / 4; object-fit: cover; border-radius: 14px; background: var(--field); }
 .entry.note { padding-block: 18px; }
-.note-text { margin: 0; max-width: 440px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
+.note-text { margin: 0; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
 .note-text a { color: var(--ink); }
 .entry.is-removed .entry-title, .entry.is-removed .entry-desc { text-decoration: line-through; color: var(--mute); }
 .entry-flag { margin: 10px 0 0; font: 13px/1.45 var(--sans); color: var(--berry); }
@@ -320,7 +321,7 @@ textarea.note-text { white-space: pre-wrap; }
   .entry-main > .chat-mark { grid-column: 1; align-self: center; margin: 12px 0 0; padding: 0; }
   .chatline { padding: 7px 9px; margin-left: -9px; }
   .entry-body { flex-wrap: wrap; }
-  .entry-text { flex-basis: 100%; max-width: none; }
+  .entry-text { flex-basis: 100%; }
   .entry-pic { width: min(280px, 100%); }
   .entry-aside { grid-column: 2; align-self: center; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 0; }
   .entry-aside:empty { display: none; }
