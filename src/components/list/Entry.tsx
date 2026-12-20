@@ -2,7 +2,7 @@
 
 import { extractLinks, readable } from "@/lib/text";
 import type { EntryView } from "@/lib/types";
-import { ChatLine } from "./Chat";
+import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
 import { LinkCards, Prose, usePreviews } from "./Links";
 
@@ -95,9 +95,10 @@ export function Entry({ entry, hidden }: { entry: EntryView; hidden?: boolean })
         )}
         <LinkCards previews={previews} />
         <GettingNotices entry={entry} />
-        <ChatLine entry={entry} />
+        <ChatMark entry={entry} />
       </div>
       <GettingAside entry={entry} />
+      <ChatPanel entry={entry} />
     </article>
   );
 }

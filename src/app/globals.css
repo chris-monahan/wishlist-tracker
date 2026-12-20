@@ -15,7 +15,9 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* Room for the page's scrollbar is kept whether or not it is showing, so that something opening and
+   making the page longer doesn't nudge everything sideways. */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--serif); }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -101,18 +103,37 @@ main { flex: 1; }
 @media (hover: none) { .reveal { opacity: 1; } }
 
 /* the secret chat on a gift, folded away until opened */
-.chat-wrap { margin-top: 12px; font-family: var(--sans); }
-.chat-wrap.is-quiet { height: 0; margin-top: 0; }
-.chat-wrap.is-quiet .chatline { position: relative; top: 4px; }
-.chatline { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 3px 0; font: 500 12.5px/1.2 var(--sans); color: var(--mute); }
-.chatline:hover, .chatline[aria-expanded="true"] { color: var(--ink); }
-.chat-new { padding: 2px 6px; border-radius: 999px; background: var(--berry); color: #fff; font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; }
-.chat { margin-top: 8px; max-width: 440px; padding: 12px 14px; border-radius: 10px; background: var(--chip); border: 1px solid var(--chip-line); font: 13.5px/1.45 var(--sans); color: var(--text); }
+/* The mark sits in the bottom-left corner of the gift's box, at the same distance from the corner
+   whatever the gift holds. It is the last thing in the text column, which is stretched to the height
+   of the names beside it, and it is pushed to the foot of that column. So under a long description it
+   follows the words, and beside a tall column of names it lines up with the foot of the names, and in
+   neither case does it add a row of its own beneath them. Part of its height is taken out of the
+   entry's bottom padding so gifts don't drift far apart. */
+.entry-main { display: flex; flex-direction: column; }
+.chat-mark { display: flex; margin: auto 0 -9px; padding-top: 4px; font-family: var(--sans); }
+/* The mark carries an invisible border all the time, so gaining a visible one when its chat opens
+   doesn't move it by so much as a pixel. */
+.chatline { display: inline-flex; align-items: center; gap: 5px; margin-left: -6px; border: 1px solid transparent; border-radius: 7px; background: none; padding: 3px 5px; color: var(--mute); }
+.chatline:hover, .chatline[aria-expanded="true"] { background: rgb(37 34 28 / 0.08); color: var(--ink); }
+/* Open under its gift, the mark becomes a tab on the chat: same surface, one border running round
+   both. The mark's bottom edge sits over the chat's top border and hides that stretch of it. */
+.entry:has(> .chat) .chatline { position: relative; z-index: 1; border-color: var(--chip-line); border-bottom-color: var(--chip); border-radius: 8px 8px 0 0; background: var(--chip); color: var(--ink); }
+.chat-count { font: 600 12.5px/1 var(--sans); }
+.chat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--berry); }
+/* The open chat is an item of the entry in its own right, beneath the words and the names alike. */
+/* It starts exactly where the mark ends, and reaches as far left as the mark does, so the two meet. */
+.chat { grid-column: 1 / -1; margin: 8px -6px 0; padding: 12px 14px; border-radius: 0 10px 10px 10px; background: var(--chip); border: 1px solid var(--chip-line); font: 13.5px/1.45 var(--sans); color: var(--text); }
+.chat-head { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; }
+.chat-title { font: 600 13.5px/1.2 var(--sans); color: var(--ink); }
 .chat-about, .chat-quiet { margin: 0; font-size: 12px; color: var(--mute); }
-.chat-log { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.chat-quiet { margin-top: 10px; }
+.chat-gift { display: none; margin: 0 0 4px; font: 600 15px/1.3 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+/* However much has been said, the chat stays a manageable size and scrolls within itself. */
+.chat-log { list-style: none; margin: 10px -6px 0 0; padding: 0 6px 0 0; display: grid; gap: 8px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
 .chat-said { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
 .chat-who { font-weight: 600; color: var(--ink); }
 .chat-words { white-space: pre-line; overflow-wrap: anywhere; }
+.chat-words a { color: var(--ink); }
 .chat-meta { grid-column: 2; display: flex; gap: 10px; align-items: baseline; font-size: 11.5px; color: var(--mute); }
 .chat-meta .textbtn { padding: 0; font-size: 11.5px; opacity: 0; }
 .chat-said:hover .textbtn, .chat-meta .textbtn:focus-visible { opacity: 1; }
@@ -229,6 +250,27 @@ textarea.note-text { white-space: pre-wrap; }
 /* ---- specimen page ---- */
 .spec-label { margin: 56px 0 0; padding: 8px 20px; background: #1d1c1a; color: #d9d5cc; font: 500 13px/1.4 var(--sans); text-align: center; }
 
+/* A chat opens under its gift. Where there is room it can be moved out to a pane on the right, and
+   the page moves over to make space for it. This is done with positioning alone: the chat is still
+   part of its gift in the page. */
+.chat-tools { display: inline-flex; gap: 2px; }
+.chat-side-toggle { display: none; }
+.iconbtn[aria-pressed="true"] { background: var(--field); color: var(--ink); }
+@media (min-width: 1180px) {
+  .chat-side-toggle { display: grid; }
+  main { transition: padding-right 0.18s; }
+  main:has(.chat.is-side) { padding-right: 372px; }
+  /* The strip across the top is not part of what moves over: it takes back the room the page gave up. */
+  .site { transition: margin-right 0.18s; }
+  main:has(.chat.is-side) > .site { margin-right: -372px; }
+  .entry:has(.chat.is-side) { z-index: 2; }
+  .chat.is-side { position: fixed; top: 78px; right: 20px; z-index: 10; display: flex; flex-direction: column; width: 340px; max-width: none; max-height: calc(100vh - 102px); margin: 0; border-radius: 12px; box-shadow: 0 14px 34px -18px rgb(37 34 28 / 0.45); }
+  /* Out at the side the chat is nowhere near its mark, so the mark goes back to simply looking pressed. */
+  .entry:has(> .chat.is-side) .chatline { border-color: transparent; border-radius: 7px; background: rgb(37 34 28 / 0.08); }
+  .chat.is-side .chat-gift { display: block; }
+  .chat.is-side .chat-log { flex: 1; min-height: 0; max-height: none; }
+}
+
 @media (max-width: 760px) {
   .site { padding-top: 10px; }
   .head { padding-top: 22px; }
@@ -243,6 +285,8 @@ textarea.note-text { white-space: pre-wrap; }
   .entry::before { inset: 6px -12px; }
   .margin { position: static; width: auto; justify-content: flex-start; gap: 6px; margin-top: 12px; }
   .iconbtn { width: 36px; height: 36px; }
+  .entry:has(> .chat) .chatline { border-color: transparent; border-radius: 7px; background: rgb(37 34 28 / 0.08); }
+  .chat { margin: 8px 0 0; border-radius: 10px; }
   .menu { right: auto; left: 0; }
   .inserter { display: none; }
   .empty { padding-left: 0; }

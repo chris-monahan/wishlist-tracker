@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lastVisit, messagesFor, recordVisit, say, unsay } from "@/server/chat";
-import { claimEntry, unclaimEntry } from "@/server/claims";
+import { claimEntry, SECOND_THOUGHTS, unclaimEntry } from "@/server/claims";
 import { buildView, createList, getListBySlug, listsFor, saveEntries, type ListRow } from "@/server/lists";
 import { gift, note, person, world, type World } from "./helpers";
 
@@ -15,6 +15,16 @@ beforeEach(async () => {
   adas = (await getListBySlug(w.db, mine.slug))!;
   await saveEntries(w.db, adas, w.ada.id, "list", [books, aside]);
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** Lets the tests move the clock on. Only the clock is faked; everything else runs as normal. */
+function clock() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  return { pass: (ms: number) => vi.setSystemTime(Date.now() + ms) };
+}
 
 describe("the secret chat on a gift", () => {
   it("is shared between the people who might give it", async () => {
@@ -42,9 +52,48 @@ describe("the secret chat on a gift", () => {
     expect(JSON.stringify(await buildView(w.db, adas, null))).not.toContain("chat");
   });
 
-  it("records it when someone starts getting the gift, and when they change their mind", async () => {
+  it("records it when someone starts getting the gift, and when they later change their mind", async () => {
+    const time = clock();
     await claimEntry(w.db, books.id, w.ben.id);
     await claimEntry(w.db, books.id, w.ben.id);
+    time.pass(SECOND_THOUGHTS + 1000);
+    await unclaimEntry(w.db, books.id, w.ben.id);
+    expect((await messagesFor(w.db, books.id, w.cleo.id)).map((m) => [m.by.name, m.kind])).toEqual([
+      ["Ben", "getting"],
+      ["Ben", "not_getting"],
+    ]);
+  });
+
+  it("leaves no trace of a press that is taken back within a few seconds", async () => {
+    const time = clock();
+    await claimEntry(w.db, books.id, w.ben.id);
+    await say(w.db, books.id, w.ben.id, "Big one.");
+    time.pass(SECOND_THOUGHTS - 5000);
+    await unclaimEntry(w.db, books.id, w.ben.id);
+    // What they typed in the meantime stays; the line about getting it is gone, and none is added.
+    expect((await messagesFor(w.db, books.id, w.cleo.id)).map((m) => m.kind)).toEqual(["said"]);
+    expect((await buildView(w.db, adas, person(w.cleo)))!.entries[0].getting).toEqual([]);
+  });
+
+  it("treats a hasty “not any more” the same way", async () => {
+    const time = clock();
+    await claimEntry(w.db, books.id, w.ben.id);
+    time.pass(SECOND_THOUGHTS * 3);
+    await unclaimEntry(w.db, books.id, w.ben.id);
+    time.pass(3000);
+    await claimEntry(w.db, books.id, w.ben.id);
+    expect((await messagesFor(w.db, books.id, w.cleo.id)).map((m) => m.kind)).toEqual(["getting"]);
+    expect((await buildView(w.db, adas, person(w.cleo)))!.entries[0].getting).toMatchObject([{ name: "Ben" }]);
+  });
+
+  it("only forgives the latest press, and only one person's own", async () => {
+    const time = clock();
+    await claimEntry(w.db, books.id, w.ben.id);
+    time.pass(2000);
+    await claimEntry(w.db, books.id, w.cleo.id);
+    time.pass(SECOND_THOUGHTS - 1000);
+    // Ben's is on record by now; Cleo's is still fresh and is hers to take back.
+    await unclaimEntry(w.db, books.id, w.cleo.id);
     await unclaimEntry(w.db, books.id, w.ben.id);
     expect((await messagesFor(w.db, books.id, w.cleo.id)).map((m) => [m.by.name, m.kind])).toEqual([
       ["Ben", "getting"],
@@ -53,7 +102,9 @@ describe("the secret chat on a gift", () => {
   });
 
   it("lets you take back what you typed, but not anyone else's words or the app's own lines", async () => {
+    const time = clock();
     await say(w.db, books.id, w.ben.id, "Oops.");
+    time.pass(1000);
     await claimEntry(w.db, books.id, w.ben.id);
     const [typed, announced] = await messagesFor(w.db, books.id, w.ben.id);
     await expect(unsay(w.db, typed.id, w.cleo.id)).rejects.toMatchObject({ status: 404 });

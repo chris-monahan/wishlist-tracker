@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Clipboa
 import { extractLinks, randomId } from "@/lib/text";
 import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
 import { call, uploadPicture } from "./call";
-import { ChatLine } from "./Chat";
+import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
 import { GettingAside, GettingNotices } from "./Entry";
 import { IconButton, MoreMenu, type MenuItem } from "./Icon";
@@ -471,9 +471,10 @@ function Row(p: RowProps) {
         )}
         <LinkCards previews={previews} />
         {!draft && <GettingNotices entry={known} />}
-        {!draft && <ChatLine entry={known} />}
+        {!draft && <ChatMark entry={known} />}
       </div>
       {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
+      {!draft && <ChatPanel entry={known} />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
           <IconButton icon="up" label="Move up" disabled={p.index === 0} onClick={() => p.onMove(-1)} />

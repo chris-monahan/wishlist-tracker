@@ -84,7 +84,9 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 
   /* ---------- the secret chats ---------- */
 
-  const [openChats, setOpenChats] = useState<Set<string>>(() => new Set());
+  const [openChat, setOpenChat] = useState<string | null>(null);
+  const [chatAtSide, setChatAtSide] = useState(false);
+  const unsent = useRef(new Map<string, string>()).current;
   const [focusChat, setFocusChat] = useState<string | null>(null);
   const [readUpTo, setReadUpTo] = useState<Map<string, number>>(() => new Map());
   // What counts as new is measured from the visit before this one, however long this page stays open.
@@ -92,12 +94,36 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 
   const toggleChat = useCallback((id: string) => {
     setFocusChat(null);
-    setOpenChats((open) => {
-      const next = new Set(open);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    setOpenChat((open) => (open === id ? null : id));
   }, []);
+  const closeChat = useCallback(() => {
+    setFocusChat(null);
+    setOpenChat(null);
+  }, []);
+
+  // A chat always starts under its gift; being at the side doesn't outlast the chat that was put there.
+  useEffect(() => {
+    if (!openChat) setChatAtSide(false);
+  }, [openChat]);
+
+  // Under its gift, a chat is put away by a click anywhere outside that gift.
+  useEffect(() => {
+    if (!openChat) return;
+    const away = (e: PointerEvent) => {
+      // A press on the page's own scrollbar is not a click on the page.
+      const page = document.documentElement;
+      if (e.clientX >= page.clientWidth || e.clientY >= page.clientHeight) return;
+      const entry = document.getElementById(`e-${openChat}`);
+      if (!entry || entry.contains(e.target as Node)) return;
+      // Out at the side it stays until it is closed on purpose. Asked of the
+      // page itself, because on a narrow screen there is no side to be at.
+      const pane = entry.querySelector(".chat");
+      if (pane && getComputedStyle(pane).position === "fixed") return;
+      closeChat();
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [closeChat, openChat]);
   const markRead = useCallback((id: string, newest: number) => setReadUpTo((seen) => ((seen.get(id) ?? 0) >= newest ? seen : new Map(seen).set(id, newest))), []);
 
   /* ---------- saying you're getting something ---------- */
@@ -126,7 +152,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
           () => {
             change(id, (e) => ({ ...e, getting: [...(viewer ? [viewer] : []), ...others(e)], mine: true, changed: false }));
             // Opens the chat with the cursor ready, in case they want to say what exactly they're getting.
-            setOpenChats((open) => new Set(open).add(id));
+            setOpenChat(id);
             setFocusChat(id);
           },
         ),
@@ -144,11 +170,11 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       live: !offline && viewer != null,
       offline,
       actions,
-      chat: { open: openChats, toggle: toggleChat, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
+      chat: { open: openChat, toggle: toggleChat, close: closeChat, atSide: chatAtSide, setAtSide: setChatAtSide, unsent, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
       refresh,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, focusChat, list.forSelf, markRead, offline, openChats, readUpTo, refresh, relation, sampleChats, since, toggleChat, view.entries, view.ideas, viewer],
+    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, since, toggleChat, unsent, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */

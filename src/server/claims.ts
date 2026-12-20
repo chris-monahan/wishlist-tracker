@@ -10,6 +10,9 @@ import { AppError, newId, now } from "./util";
 
 const GONE = "That’s no longer on the list.";
 
+/** How long someone has to think better of it before what they did is put on record. */
+export const SECOND_THOUGHTS = 20_000;
+
 /**
  * The entry, for someone allowed to know who is getting what on its list.
  * For anyone else it answers exactly like an entry that doesn't exist, so
@@ -50,9 +53,30 @@ export async function claimEntry(db: Db, entryId: string, userId: string): Promi
   await announce(db, entryId, userId, "getting");
 }
 
-/** Writes the line in the gift's secret chat that says someone has started, or stopped, getting it. */
+/**
+ * Writes the line in the gift's secret chat that says someone has started, or
+ * stopped, getting it.
+ *
+ * Unless they are undoing what they did a moment ago. A press of the wrong
+ * button, put right within a few seconds, should not leave "is getting this"
+ * and "has decided not to" behind it for everyone to read. So the earlier
+ * line is taken out instead, and it is as if neither happened.
+ */
 async function announce(db: Db | Trx, entryId: string, userId: string, kind: "getting" | "not_getting"): Promise<void> {
-  await db.insertInto("messages").values({ id: newId(), entry_id: entryId, user_id: userId, kind, body: "", created_at: now() }).execute();
+  const at = now();
+  const mine = await db
+    .selectFrom("messages")
+    .select(["id", "kind", "created_at"])
+    .where("entry_id", "=", entryId)
+    .where("user_id", "=", userId)
+    .where("kind", "in", ["getting", "not_getting"])
+    .execute();
+  const last = mine.reduce<(typeof mine)[number] | undefined>((latest, m) => (!latest || m.created_at >= latest.created_at ? m : latest), undefined);
+  if (last && last.kind !== kind && last.created_at > at - SECOND_THOUGHTS) {
+    await db.deleteFrom("messages").where("id", "=", last.id).execute();
+    return;
+  }
+  await db.insertInto("messages").values({ id: newId(), entry_id: entryId, user_id: userId, kind, body: "", created_at: at }).execute();
 }
 
 export async function unclaimEntry(db: Db, entryId: string, userId: string): Promise<void> {

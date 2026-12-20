@@ -9,6 +9,9 @@ const PATHS = {
   down: "M12 5v14M18.5 12.5 12 19l-6.5-6.5",
   plus: "M12 5.5v13M5.5 12h13",
   trash: "M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 10.5v6M14 10.5v6",
+  chat: "M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-7.5L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z",
+  close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  side: "M4.5 5.5h15v13h-15zM14.5 5.5v13",
   more: "",
 } as const;
 
@@ -36,12 +39,14 @@ interface IconButtonProps {
   label: string;
   className?: string;
   disabled?: boolean;
+  /** For a button that switches something on and off: whether it is on. */
+  pressed?: boolean;
   onClick(): void;
 }
 
-export function IconButton({ icon, label, className, disabled, onClick }: IconButtonProps) {
+export function IconButton({ icon, label, className, disabled, pressed, onClick }: IconButtonProps) {
   return (
-    <button type="button" className={`iconbtn ${className ?? ""}`} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <button type="button" className={`iconbtn ${className ?? ""}`} aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
       <Icon name={icon} />
     </button>
   );

@@ -12,10 +12,20 @@ export interface GiverActions {
   seen(id: string): void;
 }
 
-/** Which secret chats are open on the page, and what the viewer has already seen of them. */
+/** Which secret chat is open on the page, and what the viewer has already seen of each. */
 export interface ChatState {
-  open: Set<string>;
+  /** The gift whose chat is open. Only one is open at a time. */
+  open: string | null;
   toggle(id: string): void;
+  close(): void;
+  /**
+   * Whether the open chat has been moved out to the pane at the side of the
+   * page. It always opens under its gift first.
+   */
+  atSide: boolean;
+  setAtSide(atSide: boolean): void;
+  /** What has been typed but not sent in each chat, kept while the chat is closed. */
+  unsent: Map<string, string>;
   /** The chat whose text box should take the cursor, if any. */
   focus: string | null;
   /** When the viewer last looked at this list before now. Anything later is new to them. */
