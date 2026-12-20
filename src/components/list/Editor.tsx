@@ -76,7 +76,7 @@ interface Props {
 }
 
 export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
-  const { offline, savers } = useList();
+  const { offline, savers, relation, refresh } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ id: string; field: FieldName; end: boolean; n: number } | null>(null);
@@ -119,6 +119,10 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
         sent.current = payload;
         onState("saved");
         onSaved?.(result);
+        // Someone who can say what they are getting needs that offered on
+        // what they have just written, without waiting for the page's next
+        // regular look at the server.
+        if (relation.seesClaims) void refresh();
       } catch (e) {
         onState("failed");
         onProblem(e instanceof Error ? e.message : "That couldn’t be saved.");
@@ -128,7 +132,7 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
       }
       if (JSON.stringify(written(latest.current)) !== sent.current && !timer.current) timer.current = setTimeout(() => void save(), 300);
     },
-    [offline, onProblem, onSaved, onState, scope, slug],
+    [offline, onProblem, onSaved, onState, refresh, relation.seesClaims, scope, slug],
   );
 
   useEffect(() => {
@@ -509,10 +513,10 @@ function Row(p: RowProps) {
         )}
         <LinkCards previews={previews} />
         {!draft && <GettingNotices entry={known} />}
-        {!draft && <ChatMark entry={known} />}
+        {!draft && b.kind === "gift" && <ChatMark entry={known} />}
       </div>
       {b.kind === "gift" && !draft ? <GettingAside entry={known} /> : <div className="entry-aside" />}
-      {!draft && <ChatPanel entry={known} />}
+      {!draft && b.kind === "gift" && <ChatPanel entry={known} />}
       {active && !draft && (
         <div className="margin" onMouseDown={keepFocus}>
           <IconButton icon="up" label="Move up" disabled={!p.canMoveUp} onClick={() => p.onMove(-1)} />
