@@ -1,0 +1,21 @@
+README.md
+  s_10e0d1aab9512c::t_df9e97f16fe91d 87-91
+vercel.json
+  s_10e0d1aab9512c::t_df9e97f16fe91d 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "837625708e739cc3aece53a0abd85dfc4d6fc744",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
