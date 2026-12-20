@@ -82,9 +82,10 @@ serverless host does not last.
 ## Looking after it
 
 **The daily clearing-out.** An idea that someone takes off a list is kept,
-out of sight, for 48 hours and then deleted along with what was said about
-it. The deleting is done by `GET /api/janitor`, which Vercel calls once a
-day at about 04:00 UTC, sending `CRON_SECRET` as a bearer token. It only
+out of sight, for at least 48 hours and then deleted by the next daily run,
+along with what was said about it, unless someone else is still getting it.
+The deleting is done by `GET /api/janitor`, which Vercel calls once a day
+at about 04:00 UTC, sending `CRON_SECRET` as a bearer token. It only
 ever runs on the production deployment. A run that is missed or repeated
 does no harm: the next one picks up whatever is due. Nothing else is ever
 deleted this way. A gift taken off a list by its author is kept until the
@@ -107,8 +108,9 @@ curl -X POST https://your-site.example/api/restore \
 
 The answer lists what was put back and anything that could not be, with the
 reason. Everything comes back with whoever was getting it and whatever was
-said about it. A removed idea can only be put back within its 48 hours. The
-same secret also works for running the clearing-out by hand.
+said about it. A removed idea can be put back for as long as it is kept: at
+least 48 hours, and longer if someone else is still getting it. The same
+secret also works for running the clearing-out by hand.
 
 ## How it is put together
 
