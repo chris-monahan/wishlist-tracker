@@ -6,7 +6,7 @@ import { saveImage } from "@/server/images";
 import { createList, getListBySlug, listsFor, paperList, saveEntries, type ListRow } from "@/server/lists";
 import { typeface } from "@/server/pdf/fonts";
 import { listPdf } from "@/server/pdf/listPdf";
-import { printable } from "@/server/pdf/text";
+import { printable, wordsAndLinks } from "@/server/pdf/text";
 import { gift, note, world, type World } from "./helpers";
 
 let w: World;
@@ -48,6 +48,18 @@ describe("text a PDF can print", () => {
 
   it("keeps paragraphs as they were written", () => {
     expect(print("One.\n\nTwo 🙂\nThree.")).toBe("One.\n\nTwo\nThree.");
+  });
+
+  it("lifts web addresses out before leaving anything out, so they still lead where they did", () => {
+    const address = "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC";
+    expect(wordsAndLinks("See https://ja.wikipedia.org/wiki/日本 for more 🙂.", plain)).toEqual(["See ", { url: address, host: "ja.wikipedia.org" }, " for more."]);
+    expect(wordsAndLinks("https://example.com/a and https://example.org/b", plain)).toEqual([
+      { url: "https://example.com/a", host: "example.com" },
+      " and ",
+      { url: "https://example.org/b", host: "example.org" },
+    ]);
+    expect(wordsAndLinks("Nothing to follow here 🎁", plain)).toEqual(["Nothing to follow here"]);
+    expect(wordsAndLinks("🎁", plain)).toEqual([]);
   });
 
   it("knows what the real typeface holds", () => {
@@ -139,6 +151,28 @@ describe("a list as a PDF", () => {
     await saveEntries(w.db, adas, w.ada.id, "list", Array.from({ length: 40 }, (_, i) => gift(`Gift number ${i + 1}`, { body: "With a line of description." })));
     const pdf = await listPdf(w.db, (await paperList(w.db, adas, null))!);
     expect(pages(pdf)).toBeGreaterThan(1);
+  });
+
+  it("lets a gift of many short lines run on, rather than off the page", async () => {
+    // Few characters, but a hundred lines: more than two pages' worth, and
+    // only three pages if every line of it is given room.
+    const lines = Array.from({ length: 100 }, (_, i) => `Option ${i}`).join("\n");
+    await saveEntries(w.db, adas, w.ada.id, "list", [gift("Any one of these", { body: lines })]);
+    const pdf = await listPdf(w.db, (await paperList(w.db, adas, null))!);
+    expect(pages(pdf)).toBe(3);
+  });
+
+  it("keeps an address whole when it has letters the typeface lacks", async () => {
+    await saveEntries(w.db, adas, w.ada.id, "list", [gift("A guide book", { body: "This one: https://ja.wikipedia.org/wiki/日本 or similar." })]);
+    const pdf = (await listPdf(w.db, (await paperList(w.db, adas, null))!)).toString("latin1");
+    // Once among the words and once in the line beneath them.
+    expect(pdf.match(/wiki\/%E6%97%A5%E6%9C%AC/g)).toHaveLength(2);
+  });
+
+  it("still makes a file when the author’s name cannot be printed", async () => {
+    const paper = (await paperList(w.db, adas, null))!;
+    const pdf = await listPdf(w.db, { ...paper, author: "日本" });
+    expect(pages(pdf)).toBe(1);
   });
 
   it("copes with a gift too long for one page", async () => {

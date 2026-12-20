@@ -1,11 +1,11 @@
 import { Document, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { findLinks, hostOf, readable } from "@/lib/text";
+import { readable } from "@/lib/text";
 import type { EntryKind, PaperList } from "@/lib/types";
 import type { Db } from "../db/types";
-import { loadImage } from "../images";
+import { loadImages } from "../images";
 import { SERIF, typeface } from "./fonts";
-import { printable } from "./text";
+import { printable, wordsAndLinks, type Part } from "./text";
 
 // A list as a PDF, laid out here rather than printed from the web page, so
 // that the file is the same whatever it was made on. It follows the look of
@@ -19,7 +19,7 @@ interface Picture {
 interface Printed {
   kind: EntryKind;
   title: string;
-  body: string;
+  body: Part[];
   picture: Picture | null;
   links: { url: string; title: string; host: string }[];
 }
@@ -35,8 +35,10 @@ const COLUMN = 595.28 - SIDE * 2;
 // The footer is placed from the top of the page. Placed from the bottom, the
 // library loses track of the page number and draws it far off the sheet.
 const FOOT_TOP = 795;
-// A gift stays on one page unless it has more words than could fit on one.
-const TOO_LONG_TO_KEEP_WHOLE = 1500;
+// A gift is kept whole on one page, unless it is so long that it might not
+// fit on one, in which case it is left to run on. A page holds about 42
+// lines; the count below errs on the side of too many.
+const LINES_KEPT_WHOLE = 30;
 
 const s = StyleSheet.create({
   page: { paddingTop: 64, paddingBottom: 72, paddingHorizontal: SIDE, fontFamily: SERIF, fontSize: 11, lineHeight: 1.5, color: INK },
@@ -60,30 +62,44 @@ const s = StyleSheet.create({
 
 const OWN_PICTURE = /^\/img\/([A-Za-z0-9_-]{10,40})$/;
 
-/** A gift's picture, if it is one the PDF can hold: kept by this app, and a JPEG or PNG. */
-async function pictureFor(db: Db, image: string | null): Promise<Picture | null> {
-  const id = image?.match(OWN_PICTURE)?.[1];
-  const stored = id ? await loadImage(db, id) : null;
-  if (!stored) return null;
-  const format = stored.mime === "image/jpeg" ? "jpg" : stored.mime === "image/png" ? "png" : null;
-  return format && { data: Buffer.from(stored.bytes), format };
+/**
+ * The pictures the PDF can hold, by the address each gift gives for its own:
+ * those kept by this app, and of a kind a PDF takes (JPEG or PNG).
+ */
+async function picturesFor(db: Db, images: (string | null)[]): Promise<Map<string, Picture>> {
+  const ids = new Map<string, string>();
+  for (const image of images) {
+    const id = image?.match(OWN_PICTURE)?.[1];
+    if (image && id) ids.set(id, image);
+  }
+  const pictures = new Map<string, Picture>();
+  for (const [id, stored] of await loadImages(db, [...ids.keys()])) {
+    const format = stored.mime === "image/jpeg" ? "jpg" : stored.mime === "image/png" ? "png" : null;
+    if (format) pictures.set(ids.get(id)!, { data: Buffer.from(stored.bytes), format });
+  }
+  return pictures;
 }
 
 /** Words as written, with any web address shortened to the name of its site, as on the page. */
-function prose(text: string): ReactNode[] {
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const l of findLinks(text)) {
-    parts.push(text.slice(at, l.start));
-    parts.push(
-      <Link key={l.start} src={l.url} style={s.inline}>
-        {hostOf(l.url)}
-      </Link>,
-    );
-    at = l.end;
-  }
-  parts.push(text.slice(at));
-  return parts;
+function prose(parts: Part[]): ReactNode[] {
+  return parts.map((part, i) =>
+    typeof part === "string" ? (
+      part
+    ) : (
+      <Link key={i} src={part.url} style={s.inline}>
+        {part.host}
+      </Link>
+    ),
+  );
+}
+
+/** About how many lines of the page a gift will take. */
+function linesOf(entry: Printed): number {
+  // Characters to a line, put low: fewer beside a picture, fewer still in the larger type of a title.
+  const across = entry.picture ? 46 : 68;
+  const lines = (text: string, perLine: number) => text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+  const words = entry.body.map((part) => (typeof part === "string" ? part : part.host)).join("");
+  return (entry.title ? lines(entry.title, across * 0.8) : 0) + (words ? lines(words, across) : 0) + entry.links.length;
 }
 
 function Links({ links }: { links: Printed["links"] }) {
@@ -104,16 +120,16 @@ function Entry({ entry }: { entry: Printed }) {
   if (entry.kind === "note") {
     return (
       <View style={s.note}>
-        {entry.body ? <Text>{prose(entry.body)}</Text> : null}
+        {entry.body.length ? <Text>{prose(entry.body)}</Text> : null}
         <Links links={entry.links} />
       </View>
     );
   }
   return (
-    <View style={s.gift} wrap={entry.body.length > TOO_LONG_TO_KEEP_WHOLE}>
+    <View style={s.gift} wrap={linesOf(entry) > LINES_KEPT_WHOLE}>
       <View style={s.words}>
         {entry.title ? <Text style={s.name}>{entry.title}</Text> : null}
-        {entry.body ? <Text style={s.desc}>{prose(entry.body)}</Text> : null}
+        {entry.body.length ? <Text style={s.desc}>{prose(entry.body)}</Text> : null}
         <Links links={entry.links} />
       </View>
       {entry.picture ? <Image style={s.picture} src={entry.picture} /> : null}
@@ -126,22 +142,25 @@ export async function listPdf(db: Db, paper: PaperList, today = new Date()): Pro
   const { canPrint } = typeface();
   const clean = (text: string) => printable(text, canPrint);
 
+  const pictures = await picturesFor(db, paper.entries.map((e) => (e.kind === "gift" ? e.image : null)));
   const entries: Printed[] = [];
   for (const e of paper.entries) {
     const printed: Printed = {
       kind: e.kind,
       title: clean(e.title),
-      body: clean(readable(e.body)),
-      picture: e.kind === "gift" ? await pictureFor(db, e.image) : null,
+      body: wordsAndLinks(readable(e.body), canPrint),
+      picture: (e.kind === "gift" && e.image && pictures.get(e.image)) || null,
       links: e.links.map((l) => ({ url: l.url, title: clean(l.title ?? ""), host: l.host })),
     };
     // Something written only in emoji leaves nothing to print.
-    if (printed.title || printed.body || printed.picture || printed.links.length) entries.push(printed);
+    if (printed.title || printed.body.length || printed.picture || printed.links.length) entries.push(printed);
   }
 
   const title = clean(paper.title);
   const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(today);
-  const byline = `${paper.forSelf ? "A list by" : "Kept by"} ${clean(paper.author)} · as it stood on ${date}`;
+  // A name with no letters the typeface can print is left out, not left as a gap.
+  const author = clean(paper.author);
+  const byline = author ? `${paper.forSelf ? "A list by" : "Kept by"} ${author} · as it stood on ${date}` : `As it stood on ${date}`;
 
   return renderToBuffer(
     <Document title={title} author={paper.author} language="en-GB">
@@ -154,9 +173,8 @@ export async function listPdf(db: Db, paper: PaperList, today = new Date()): Pro
             <Entry key={i} entry={entry} />
           ))}
         </View>
-        <Text style={s.footTitle} fixed>
-          {title}
-        </Text>
+        {/* A single page has its title at the top and needs no footer. */}
+        <Text style={s.footTitle} fixed render={({ totalPages }) => (totalPages > 1 ? title : "")} />
         <Text style={s.footPage} fixed render={({ pageNumber, totalPages }) => (totalPages > 1 ? `Page ${pageNumber} of ${totalPages}` : "")} />
       </Page>
     </Document>,
