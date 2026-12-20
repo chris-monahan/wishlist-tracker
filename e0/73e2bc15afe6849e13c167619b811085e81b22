@@ -1,0 +1,41 @@
+tests/text.test.ts
+  s_10e0d1aab9512c::t_ff772d6fc93680 2,38-47
+  s_10e0d1aab9512c::t_2b60e82d9475e1 48-49
+src/app/globals.css
+  s_10e0d1aab9512c::t_eea685d31a967b 64,206-207
+  s_10e0d1aab9512c::t_90f1eeecb04dfa 59-60,65-69,203,205
+  s_10e0d1aab9512c::t_8f4c51b1062e6e 204
+  s_10e0d1aab9512c::t_c8f011dc7b0f61 15-16,23,32,38,41,44,51,54,56,83,91,93,97,99,106,111-113,142,146,148-149,151,158-159,162-164,166,176,188,195,218,220,226,229,233,236,241,243,246,253,255-256,259,261,263,267,269,275-276,279-280,282-284,286,288,290,294-295,297-298,301,352-353,360
+src/app/lists/[slug]/page.tsx
+  s_10e0d1aab9512c::t_90f1eeecb04dfa 2,6,31
+src/lib/textSize.ts
+  s_10e0d1aab9512c::t_90f1eeecb04dfa 1-13
+src/components/list/Chat.tsx
+  s_10e0d1aab9512c::t_aae6f7606725bc 54,102
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_90f1eeecb04dfa 5,15-16,29,57-62,258,299-315,317
+  s_10e0d1aab9512c::t_aae6f7606725bc 213,220
+src/components/list/Editor.tsx
+  s_10e0d1aab9512c::t_aae6f7606725bc 36,43
+docs/design.md
+  s_10e0d1aab9512c::t_ff772d6fc93680 83-89
+src/components/list/context.ts
+  s_10e0d1aab9512c::t_aae6f7606725bc 53-54
+  s_10e0d1aab9512c::t_3635a22d89878e 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e073e2bc15afe6849e13c167619b811085e81b22",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
