@@ -194,6 +194,11 @@ It is for the thing you know they would love and would never ask for. Like
 everything else here it is understated: an ordinary gift, quietly marked as
 someone's suggestion.
 
+Whoever added an idea can take it off again, and that takes them off it
+too. If someone else is getting it, they are told it has gone and it stays
+in front of them until they let go. Undoing the removal brings back the idea
+with everyone who was getting it and everything said about it.
+
 ### Lists kept for someone else
 
 A person can keep a list on behalf of someone who will not use the app
