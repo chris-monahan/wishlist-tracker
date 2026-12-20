@@ -1,0 +1,93 @@
+.gitattributes
+  s_10e0d1aab9512c::t_fff29d71dd1562 1-4
+.gitignore
+  s_10e0d1aab9512c::t_44462ed47971f3 1-106,114
+AGENTS.md
+  s_10e0d1aab9512c::t_fb5411442f95ec 1-92
+README.md
+  s_10e0d1aab9512c::t_b26253a5e91ab9 1-99
+docs/design.md
+  s_10e0d1aab9512c::t_c219873500d339 1-348
+scripts/seed.ts
+  s_10e0d1aab9512c::t_5be0eab926ffaa 1-104
+src/app/actions.ts
+  s_10e0d1aab9512c::t_9103bab15f0d49 1-147
+src/app/api/lists/[slug]/entries/route.ts
+  s_10e0d1aab9512c::t_6880f54aa6265e 1-11
+src/app/api/lists/[slug]/route.ts
+  s_10e0d1aab9512c::t_c3961a2be66aa7 1-28
+src/app/forgot/page.tsx
+  s_10e0d1aab9512c::t_2f04dfff3bd601 1-19
+src/app/globals.css
+  s_10e0d1aab9512c::t_5d823f829956de 1-306
+src/app/join/[token]/page.tsx
+  s_10e0d1aab9512c::t_13b07fd1b3ad3d 1-40
+src/app/lists/[slug]/page.tsx
+  s_10e0d1aab9512c::t_9707c130545ab0 1-32
+src/app/login/page.tsx
+  s_10e0d1aab9512c::t_8d7d8ce9942eb7 1-33
+src/app/new/page.tsx
+  s_10e0d1aab9512c::t_27b0f8db799572 1-39
+src/app/not-found.tsx
+  s_10e0d1aab9512c::t_c563de6890c4c0 1-15
+src/app/reset/[token]/page.tsx
+  s_10e0d1aab9512c::t_9b75a4f2e108fb 1-32
+src/app/settings/page.tsx
+  s_10e0d1aab9512c::t_306b10de90b8d4 1-51
+src/app/setup/page.tsx
+  s_10e0d1aab9512c::t_8c65b33624763e 1-28
+src/app/specimen/page.tsx
+  s_10e0d1aab9512c::t_59ff7ee6d0869a 1-195
+src/components/ActionForm.tsx
+  s_10e0d1aab9512c::t_2a1dfb2121a148 1-69
+src/components/SiteStrip.tsx
+  s_10e0d1aab9512c::t_f6ddce623eb466 1-24
+src/components/list/Chat.tsx
+  s_10e0d1aab9512c::t_12cd148b863285 1-214
+src/components/list/Editor.tsx
+  s_10e0d1aab9512c::t_109bf2f7fa7bff 1-489
+src/components/list/Entry.tsx
+  s_10e0d1aab9512c::t_b4d5106ea53db7 1-104
+src/components/list/Links.tsx
+  s_10e0d1aab9512c::t_35bcba797c97e4 1-96
+src/components/list/ListDocument.tsx
+  s_10e0d1aab9512c::t_c25e8d008a000a 1-416
+src/components/list/context.ts
+  s_10e0d1aab9512c::t_b90010ac72218b 1-66
+src/lib/text.ts
+  s_10e0d1aab9512c::t_9cf88c13d206a3 1-100
+src/lib/types.ts
+  s_10e0d1aab9512c::t_24ccb57a150a1a 1-115
+src/server/chat.ts
+  s_10e0d1aab9512c::t_c648c896322813 1-85
+src/server/claims.ts
+  s_10e0d1aab9512c::t_5bec018df5276e 1-102
+src/server/db/index.ts
+  s_10e0d1aab9512c::t_6693d2c2f2543b 1-95
+src/server/db/migrate.ts
+  s_10e0d1aab9512c::t_4ebd8e39415dd7 1-188
+src/server/db/types.ts
+  s_10e0d1aab9512c::t_6f2b151f46c22a 1-175
+src/server/images.ts
+  s_10e0d1aab9512c::t_0607acff39d71d 1-31
+src/server/lists.ts
+  s_10e0d1aab9512c::t_797114abcf1f78 1-457
+tests/rules.test.ts
+  s_10e0d1aab9512c::t_a9af00efcf63f9 1-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "179f662a50ea16d148e832a019af8dd7fc92ea90",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
