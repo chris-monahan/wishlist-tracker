@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openMemory } from "@/server/db";
 import { migrate } from "@/server/db/migrate";
 import type { Db } from "@/server/db/types";
-import { fetchPreview, previewsFor } from "@/server/links";
+import { fetchPreview, previewsFor, readPage } from "@/server/links";
 import { DAY, MINUTE, sha256 } from "@/server/util";
 import { emptyDb } from "./helpers";
 
@@ -63,6 +63,40 @@ describe("looking at the page behind a link", () => {
 
   it("says a link nobody has looked at has yet to be looked at", async () => {
     expect(await shown()).toMatchObject({ title: null, fetched: false });
+  });
+});
+
+describe("reading what a page says about itself", () => {
+  const page = (head: string, body = "") => `<html><head>${head}</head><body>${body}</body></html>`;
+  // Shaped like the main picture on one of Amazon's product pages.
+  const ownPicture = (src: string) =>
+    `<img alt="A &amp;quot;thing&amp;quot;" src="${src}" data-old-hires="https://pictures.example.test/I/abc._AC_SL1500_.jpg" onload="if(this.width/this.height &gt; 1.0){}" class="a-dynamic-image" id="landingImage" data-a-dynamic-image="{&quot;https://pictures.example.test/I/abc._AC_SX342_.jpg&quot;:[406,342]}" style="max-width:679px"/>`;
+  const small = "https://pictures.example.test/I/abc._AC_SX300_.jpg";
+
+  it("takes the title, site and picture a page offers", () => {
+    const html = page(`<title>Plain title</title><meta property="og:title" content="A thing &amp; more"><meta property="og:site_name" content="Example Shop"><meta property="og:image" content="/pictures/thing.jpg">`);
+    expect(readPage(html, "https://shop.example.test/a/thing")).toEqual({ title: "A thing & more", site: "Example Shop", image: "https://shop.example.test/pictures/thing.jpg" });
+  });
+
+  it("makes do with the page's own title, and no picture, when nothing is offered", () => {
+    expect(readPage(page("<title> Plain   title </title>"), LINK)).toEqual({ title: "Plain title", site: null, image: null });
+  });
+
+  it("finds Amazon's picture in the page itself, as Amazon offers none", () => {
+    const html = page("<title>A thing : Amazon.co.uk</title>", ownPicture(small));
+    expect(readPage(html, "https://www.amazon.co.uk/dp/B000000000/").image).toBe(small);
+    expect(readPage(html, "https://www.amazon.com/dp/B000000000/").image).toBe(small);
+  });
+
+  it("takes the large one if the small one is only a placeholder", () => {
+    const html = page("<title>A thing</title>", ownPicture("data:image/gif;base64,R0lGODlhAQABAAAAACw="));
+    expect(readPage(html, "https://www.amazon.co.uk/dp/B000000000/").image).toBe("https://pictures.example.test/I/abc._AC_SL1500_.jpg");
+  });
+
+  it("does not go looking in other sites' pages", () => {
+    const html = page("<title>A thing</title>", ownPicture(small));
+    expect(readPage(html, LINK).image).toBeNull();
+    expect(readPage(html, "https://notamazon.co.uk/thing").image).toBeNull();
   });
 });
 
@@ -147,7 +181,18 @@ describe.skipIf(process.env.TEST_DATABASE === "mysql")("a database from before t
     const old = await before();
     await migrate(old.db, old.dialect);
     expect(await old.db.selectFrom("link_previews").select(["title", "tries"]).executeTakeFirstOrThrow()).toEqual({ title: "A thing, in blue", tries: 0 });
-    expect(await step(old.db)).toBe("2");
+    expect(await step(old.db)).toBe("3");
+  });
+
+  it("forgets what Amazon gave without a picture, so that it is looked at again", async () => {
+    const old = await before();
+    const amazon = "https://www.amazon.co.uk/dp/B000000000/";
+    await sql`insert into link_previews (id, url, title, fetched_at) values (${sha256(amazon)}, ${amazon}, ${"A thing : Amazon.co.uk"}, ${START})`.execute(old.db);
+    await migrate(old.db, old.dialect);
+    vi.setSystemTime(START + DAY);
+    const now = await previewsFor(old.db, [LINK, amazon]);
+    expect(now.get(LINK)).toMatchObject({ title: "A thing, in blue", fetched: true });
+    expect(now.get(amazon)).toMatchObject({ title: null, fetched: false });
   });
 
   it("is not upset if the count was added a moment ago by another server", async () => {
@@ -155,6 +200,6 @@ describe.skipIf(process.env.TEST_DATABASE === "mysql")("a database from before t
     await migrate(old.db, old.dialect);
     await old.db.updateTable("meta").set({ v: "1" }).where("k", "=", "schema").execute();
     await migrate(old.db, old.dialect);
-    expect(await step(old.db)).toBe("2");
+    expect(await step(old.db)).toBe("3");
   });
 });

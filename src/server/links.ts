@@ -164,20 +164,52 @@ function metaContent(html: string, names: string[]): string | null {
   return null;
 }
 
+/** One attribute of a tag, as written between its quotes. */
+function attribute(tag: string, name: string): string | null {
+  const found = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
+  const value = found?.[1] ?? found?.[2];
+  return value?.trim() ? decodeEntities(value).trim() : null;
+}
+
+/**
+ * Where a shop keeps its picture when it offers none in the usual way. Each
+ * of these leans on how one shop happens to build its pages, so it can stop
+ * working when the shop changes them; the card then simply has no picture.
+ */
+const OWN_PICTURES: { site: RegExp; find: (html: string) => (string | null)[] }[] = [
+  {
+    // Amazon publishes no picture for others to use. Its product pages carry the main one like this.
+    site: /(^|\.)amazon\.[a-z.]{2,6}$/,
+    find: (html) => {
+      const tag = html.match(/<img\b[^>]*\sid\s*=\s*["']landingImage["'][^>]*>/i)?.[0] ?? "";
+      return [attribute(tag, "src"), attribute(tag, "data-old-hires")];
+    },
+  },
+];
+
+/** A picture's address made whole, if it is one that can be shown. */
+function usable(raw: string | null, base: string): string | null {
+  if (!raw) return null;
+  try {
+    const resolved = new URL(raw, base);
+    return resolved.protocol === "https:" && resolved.href.length <= 600 ? resolved.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What a page says about itself: its title, the site's name, and a picture. */
+export function readPage(html: string, address: string): Found {
+  const rawTitle = metaContent(html, ["og:title", "twitter:title"]) ?? decodeEntities(html.match(/<title[^>]*>([^<]{1,400})<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  const offered = metaContent(html, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]);
+  const own = OWN_PICTURES.find((shop) => shop.site.test(new URL(address).hostname))?.find(html) ?? [];
+  const image = [offered, ...own].map((raw) => usable(raw, address)).find((picture) => picture != null) ?? null;
+  return { title: rawTitle ? rawTitle.slice(0, 300) : null, site: metaContent(html, ["og:site_name"])?.slice(0, 120) ?? null, image };
+}
+
 async function scrape(url: string): Promise<Found> {
   const res = await safeFetch(url);
   if (!res.ok || !/html/i.test(res.headers.get("content-type") ?? "")) return NOTHING;
-  const html = await readText(res, 600_000);
-  const rawTitle = metaContent(html, ["og:title", "twitter:title"]) ?? decodeEntities(html.match(/<title[^>]*>([^<]{1,400})<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
-  const rawImage = metaContent(html, ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]);
-  let image: string | null = null;
-  if (rawImage) {
-    try {
-      const resolved = new URL(rawImage, res.url || url);
-      if (resolved.protocol === "https:" && resolved.href.length <= 600) image = resolved.href;
-    } catch {
-      image = null;
-    }
-  }
-  return { title: rawTitle ? rawTitle.slice(0, 300) : null, site: metaContent(html, ["og:site_name"])?.slice(0, 120) ?? null, image };
+  // Enough to reach the picture on a shop's page, which can sit well below its title.
+  return readPage(await readText(res, 1_000_000), res.url || url);
 }

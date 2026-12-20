@@ -177,8 +177,17 @@ const linkTries: Step = async (db) => {
   await column(db, "link_previews", "tries", "integer", (c) => c.notNull().defaultTo(0));
 };
 
+/**
+ * Forgets what Amazon's pages gave before their pictures could be found, so
+ * that links already on a list are looked at again and not left bare until
+ * what was learned goes stale.
+ */
+const amazonPictures: Step = async (db) => {
+  await db.deleteFrom("link_previews").where("image", "is", null).where("url", "like", "%amazon.%").execute();
+};
+
 // Only ever added to. A step that has run on a real database is never changed.
-const STEPS: Step[] = [initial, linkTries];
+const STEPS: Step[] = [initial, linkTries, amazonPictures];
 
 export async function migrate(db: AnyDb, dialect: Dialect): Promise<void> {
   await db.schema.createTable("meta").ifNotExists()
