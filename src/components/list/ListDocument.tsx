@@ -394,6 +394,7 @@ function TitleField({ title, url, offline, onState, onProblem }: { title: string
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const wanted = useRef(title);
   wanted.current = value.replace(/\s+/g, " ").trim();
+  const busy = useRef(false);
 
   /** Saves the title as it now reads, and says whether that worked. */
   const save = useCallback(async (): Promise<boolean> => {
@@ -401,17 +402,22 @@ function TitleField({ title, url, offline, onState, onProblem }: { title: string
     const next = wanted.current;
     if (offline || !next || next === saved.current) return true;
     onState("saving");
+    busy.current = true;
     try {
       await call("PATCH", url, { title: next });
       saved.current = next;
       document.title = next;
-      if (wanted.current === next) onState("saved");
-      return true;
     } catch (e) {
+      busy.current = false;
       onState("failed");
       onProblem(e instanceof Error ? e.message : "The title couldn’t be saved.");
       return false;
     }
+    busy.current = false;
+    // The title may have moved on while that was being saved, even back to what it was before.
+    if (wanted.current && wanted.current !== next) return save();
+    onState("saved");
+    return true;
   }, [offline, onProblem, onState, url]);
   useEffect(() => {
     savers.add(save);
@@ -427,7 +433,12 @@ function TitleField({ title, url, offline, onState, onProblem }: { title: string
 
   useEffect(() => {
     const next = value.replace(/\s+/g, " ").trim();
-    if (offline || !next || next === saved.current) return;
+    if (offline || !next) return;
+    if (next === saved.current) {
+      // Back to what is saved: nothing left to wait for, unless a save is on its way.
+      if (!busy.current) onState("saved");
+      return;
+    }
     onState("saving");
     timer.current = setTimeout(() => void save(), 700);
     return () => clearTimeout(timer.current);

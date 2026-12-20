@@ -137,7 +137,12 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
   );
 
   useEffect(() => {
-    if (JSON.stringify(written(blocks)) === sent.current) return;
+    if (JSON.stringify(written(blocks)) === sent.current) {
+      // Back to what is saved, as after typing a letter and deleting it:
+      // there is nothing left to wait for, unless a save is on its way.
+      if (!inFlight.current) onState("saved");
+      return;
+    }
     // Said from the first keystroke, so the page never claims that
     // everything is saved while something is still waiting to be.
     onState("saving");
