@@ -107,23 +107,41 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   }, [openChat]);
 
   // Under its gift, a chat is put away by a click anywhere outside that gift.
+  // It goes on the click and not on the press. Putting it away moves
+  // everything below it up the page; done on the press, that pulled whatever
+  // was being pressed out from under the pointer before the click arrived.
   useEffect(() => {
     if (!openChat) return;
-    const away = (e: PointerEvent) => {
+    const outside = (e: MouseEvent) => {
       // A press on the page's own scrollbar is not a click on the page.
       const page = document.documentElement;
-      if (e.clientX >= page.clientWidth || e.clientY >= page.clientHeight) return;
+      if (e.clientX >= page.clientWidth || e.clientY >= page.clientHeight) return false;
       const entry = document.getElementById(`e-${openChat}`);
-      if (!entry || entry.contains(e.target as Node)) return;
+      if (!entry || entry.contains(e.target as Node)) return false;
       // Out at the side it stays until it is closed on purpose. Asked of the
       // page itself, because on a narrow screen there is no side to be at.
       const pane = entry.querySelector(".chat");
-      if (pane && getComputedStyle(pane).position === "fixed") return;
-      closeChat();
+      return !(pane && getComputedStyle(pane).position === "fixed");
     };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [closeChat, openChat]);
+    // Both ends of the click have to be outside, so that dragging out of the
+    // chat, to select what someone said, doesn't put it away.
+    let pressedOutside = false;
+    const press = (e: PointerEvent) => {
+      pressedOutside = outside(e);
+    };
+    const click = (e: MouseEvent) => {
+      if (!pressedOutside || !outside(e)) return;
+      // Only this chat: the same click may just have opened another.
+      setOpenChat((open) => (open === openChat ? null : open));
+      setFocusChat((focus) => (focus === openChat ? null : focus));
+    };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("click", click);
+    return () => {
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("click", click);
+    };
+  }, [openChat]);
   const markRead = useCallback((id: string, newest: number) => setReadUpTo((seen) => ((seen.get(id) ?? 0) >= newest ? seen : new Map(seen).set(id, newest))), []);
 
   /* ---------- saying you're getting something ---------- */
