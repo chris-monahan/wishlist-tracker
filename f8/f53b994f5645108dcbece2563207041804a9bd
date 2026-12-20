@@ -1,0 +1,28 @@
+src/server/pdf/listPdf.tsx
+  s_10e0d1aab9512c::t_dc032bdf0d4a96 3,6,8,22,38-41,65-80,84-102,123,129,132,145,151-152,156,161-163,176-177
+src/server/images.ts
+  s_10e0d1aab9512c::t_dc032bdf0d4a96 28-34
+src/server/pdf/text.ts
+  s_10e0d1aab9512c::t_dc032bdf0d4a96 1-2,26-55
+  s_10e0d1aab9512c::t_81b7e862f1e296 56
+tests/pdf.test.ts
+  s_10e0d1aab9512c::t_193a3d2a125ef1 9,53-64,156-171,175-176
+  s_10e0d1aab9512c::t_b14e538fae385d 172-174
+  s_10e0d1aab9512c::t_d8b47daa82c7fa 177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8f53b994f5645108dcbece2563207041804a9bd",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
