@@ -3,6 +3,7 @@ import type { EntryDraft, Person } from "@/lib/types";
 import { currentInvite, joinWithInvite, setUp, type SessionUser } from "@/server/auth";
 import { openMemory } from "@/server/db";
 import type { Db } from "@/server/db/types";
+import { emptyScratch } from "./scratch";
 
 // Made up for the tests; no real account uses it.
 export const PASSWORD = "correct horse battery";
@@ -15,8 +16,14 @@ export interface World {
   cleo: SessionUser;
 }
 
+/**
+ * An empty database for one test: held in memory, unless the tests are being
+ * run against a real MySQL server (`npm run test:mysql`).
+ */
+export const emptyDb = (): Promise<{ db: Db }> => (process.env.TEST_DATABASE === "mysql" ? emptyScratch() : openMemory());
+
 export async function world(): Promise<World> {
-  const { db } = await openMemory();
+  const { db } = await emptyDb();
   const ada = await setUp(db, { name: "Ada", email: "ada@example.test", password: PASSWORD });
   const token = (await currentInvite(db))!;
   const ben = await joinWithInvite(db, token, { name: "Ben", email: "ben@example.test", password: PASSWORD });
