@@ -3,6 +3,7 @@ import { changeNameAction, changePasswordAction, replaceInviteAction, signOutAct
 import { ActionForm } from "@/components/ActionForm";
 import { CopyBox } from "@/components/CopyBox";
 import { Slip } from "@/components/Slip";
+import { VersionLine } from "@/components/VersionLine";
 import { currentInvite } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { mailIsConfigured } from "@/server/mail";
@@ -15,7 +16,7 @@ export default async function SettingsPage() {
   if (!user) redirect("/login?next=/settings");
   const invite = user.isAdmin ? await currentInvite(await getDb()) : null;
   return (
-    <Slip user={user} title="Your details" lead={`Signed in as ${user.email}`} wide>
+    <Slip user={user} title="Your details" lead={`Signed in as ${user.email}`} wide foot={<VersionLine />}>
       <div className="form">
         <ActionForm action={changeNameAction} fields={[{ name: "name", label: "Your name, as the others know you", defaultValue: user.name, autoComplete: "nickname", maxLength: 40 }]} submit="Save name" />
 

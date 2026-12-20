@@ -1,16 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
+import { runFrom } from "@/lib/runs";
+import { savedWhen } from "@/lib/text";
+import { TEXT_SIZE_COOKIE, TEXT_SIZES, type TextSize } from "@/lib/textSize";
 import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
 import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
-import { Entry } from "./Entry";
+import { Entry, HiddenLine, HiddenNotes } from "./Entry";
+import { Flourish, HollyRule } from "./Festive";
 import { rememberPreviews } from "./Links";
 
 interface Props {
   initial: ListView;
+  /** The size of type this reader chose before. */
+  textSize?: TextSize;
+  /** The Christmas decorations are up. */
+  festive?: boolean;
   /** Nothing leaves the page: used to show the list off with made-up content. */
   offline?: boolean;
   /** Made-up secret chats to go with made-up content. */
@@ -21,9 +29,10 @@ const NO_CHATS: Record<string, ChatMessage[]> = {};
 
 type Show = "all" | "gifts";
 const SHOW_KEY = "wishlist.show";
+const IDEAS_KEY = "wishlist.ideas";
 
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
-export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS }: Props) {
+export function ListDocument({ initial, textSize = "regular", festive = false, offline = false, sampleChats = NO_CHATS }: Props) {
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
@@ -43,13 +52,44 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
       return true;
     };
-    if (!arriveAtNote() && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
+    // A list with no notes on it has nothing to hide, and no way on the page to stop hiding. Its
+    // writer is shown the first note they write here, whatever they chose elsewhere.
+    const anyNotes = initial.entries.some((e) => e.kind === "note");
+    if (!arriveAtNote() && anyNotes && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
     window.addEventListener("hashchange", arriveAtNote);
     return () => window.removeEventListener("hashchange", arriveAtNote);
+    // Only what was on the list when the page arrived matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline]);
+  // Whether the ideas other people have added are folded away. Remembered in this browser only.
+  const [ideasHidden, setIdeasHidden] = useState(false);
+  useEffect(() => {
+    if (offline) return;
+    // Someone sent straight to an idea is shown the ideas for this visit, as with a note.
+    const arriveAtIdea = () => {
+      const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (!target?.closest(".ideas-band")) return false;
+      setIdeasHidden(false);
+      requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+      return true;
+    };
+    if (!arriveAtIdea() && window.localStorage.getItem(IDEAS_KEY) === "hidden") setIdeasHidden(true);
+    window.addEventListener("hashchange", arriveAtIdea);
+    return () => window.removeEventListener("hashchange", arriveAtIdea);
+  }, [offline]);
+  const hideIdeas = (hide: boolean) => {
+    setIdeasHidden(hide);
+    if (!offline) window.localStorage.setItem(IDEAS_KEY, hide ? "hidden" : "shown");
+  };
   const choose = (next: Show) => {
     setShow(next);
     if (!offline) window.localStorage.setItem(SHOW_KEY, next);
+  };
+  // How large the words are. Remembered in this browser, for every list.
+  const [size, setSize] = useState(textSize);
+  const resize = (next: TextSize) => {
+    setSize(next);
+    if (!offline) document.cookie = `${TEXT_SIZE_COOKIE}=${next}; path=/; max-age=${365 * 24 * 60 * 60}; samesite=lax`;
   };
   const [undo, setUndo] = useState<{ text: string; undo(): void } | null>(null);
   const { list, relation, viewer } = view;
@@ -201,13 +241,15 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       forSelf: list.forSelf,
       live: !offline && viewer != null,
       offline,
+      textSize: size,
+      festive,
       actions,
       chat: { open: openChat, toggle: toggleChat, close: closeChat, atSide: chatAtSide, setAtSide: setChatAtSide, unsent, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
       refresh,
       savers,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, toggleChat, unsent, view.entries, view.ideas, viewer],
+    [actions, author, chatAtSide, closeChat, festive, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, size, toggleChat, unsent, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */
@@ -219,7 +261,17 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const othersIdeas = view.ideas.filter((e) => e.suggestedBy?.id !== viewer?.id || e.removed);
 
   const onProblem = useCallback((message: string) => setProblem(message), []);
-  const onState = useCallback((part: string, s: SaveState) => setSaving((all) => (all[part] === s ? all : { ...all, [part]: s })), []);
+  // When everything on the page was last safely saved: by this visit's own saves once there are
+  // any, and before that by what the server knows of the list's own words.
+  const [savedAt, setSavedAt] = useState<number | null>(initial.savedAt ?? null);
+  const parts = useRef<Record<string, SaveState>>({});
+  const onState = useCallback((part: string, s: SaveState) => {
+    const was = parts.current[part];
+    if (was === s) return;
+    parts.current = { ...parts.current, [part]: s };
+    setSaving(parts.current);
+    if (s === "saved" && was) setSavedAt(Date.now());
+  }, []);
   const onListState = useCallback((s: SaveState) => onState("list", s), [onState]);
   const onIdeasState = useCallback((s: SaveState) => onState("ideas", s), [onState]);
   const onTitleState = useCallback((s: SaveState) => onState("title", s), [onState]);
@@ -236,19 +288,22 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
     else setProblem("Your latest changes couldn’t be saved, so the file would be out of date. Try again in a moment.");
   };
   const onHasNotes = useCallback((has: boolean) => setWrittenNotes(has), []);
+  const showNotes = () => choose("all");
   const hasNotes = relation.canEdit ? writtenNotes : view.entries.some((e) => e.kind === "note");
   const onSaved = useCallback((result: { removed: number }) => setRemovedCount(result.removed), []);
   const onRemoved = useCallback((what: { text: string; undo(): void }) => setUndo(what), []);
   const states = Object.values(saving);
   const saveState: SaveState = states.includes("failed") ? "failed" : states.includes("saving") ? "saving" : "saved";
+  // Always there for a list's writer. Someone adding ideas of their own sees it once they have written something.
+  const badge = relation.canEdit || saveState !== "saved" || savedAt != null;
 
   return (
     <ListContext.Provider value={context}>
       {/* A column the height of the page, so that the last part of it can run on to the bottom. */}
-      <div className={offline ? "list-page is-sample" : "list-page"}>
+      <div className={offline ? "list-page is-sample" : "list-page"} data-text={size}>
       <header className="head">
         {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onState={onTitleState} onProblem={onProblem} /> : <h1>{list.title}</h1>}
-        <div className="head-rule" />
+        {festive ? <HollyRule /> : <div className="head-rule" />}
         {relation.role === "recipient" && <p className="byline">This list is for you, so you won’t be shown who is getting what.</p>}
         {relation.role === "keeper" && <p className="byline">You’re keeping this list for someone else, so you can see who is getting what. So can everyone else who has joined.</p>}
         {relation.role === "giver" &&
@@ -263,14 +318,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
           ))}
         {relation.role === "visitor" && <p className="byline">A list by {author}.</p>}
         <div className="head-actions">
-          {relation.canEdit && (
-            <>
-              <span className="state" role="status">
-                {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}
-              </span>
-              <CopyAddress path={`/lists/${list.slug}`} />
-            </>
-          )}
+          {relation.canEdit && <CopyAddress path={`/lists/${list.slug}`} />}
           {/* A plain link, so the browser saves the file rather than opening a page. */}
           <a className="textbtn" href={offline ? "#" : pdfUrl} onClick={savePdf} title="The gifts and notes on this list, as a file to keep or print.">
             Save as PDF
@@ -286,16 +334,21 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             </>
           )}
         </div>
-        {hasNotes && (
-          <div className="switch" role="group" aria-label="What to show">
-            <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>
-              Gifts and notes
-            </button>
-            <button type="button" aria-pressed={show === "gifts"} onClick={() => choose("gifts")}>
-              Just the gifts
-            </button>
+        <div className="view">
+          {hasNotes && (
+            <label className="toggle">
+              <input type="checkbox" checked={show === "gifts"} onChange={(e) => choose(e.target.checked ? "gifts" : "all")} />
+              Hide notes
+            </label>
+          )}
+          <div className="switch sizes" role="group" aria-label="Text size">
+            {TEXT_SIZES.map((s) => (
+              <button key={s} type="button" className={s} aria-pressed={size === s} aria-label={`${s[0].toUpperCase()}${s.slice(1)} text`} title={`${s[0].toUpperCase()}${s.slice(1)} text`} onClick={() => resize(s)}>
+                A
+              </button>
+            ))}
           </div>
-        )}
+        </div>
       </header>
 
       <section className={viewer ? "doc is-live" : "doc"} aria-label={list.title}>
@@ -306,6 +359,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             initial={ownEntries}
             allowNotes
             hideNotes={show === "gifts"}
+            onShowNotes={showNotes}
             onHasNotes={onHasNotes}
             invitation="Start typing to add a gift…"
             onState={onListState}
@@ -315,22 +369,36 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
           />
         ) : (
           <>
-            {view.entries.map((e) => (
-              <Entry key={e.id} entry={e} hidden={show === "gifts" && e.kind === "note"} />
+            {view.entries.map((e, i) => (
+              <Fragment key={e.id}>
+                <HiddenNotes count={show === "gifts" ? runFrom(view.entries, i, (other) => other.kind === "note") : 0} onShow={showNotes} />
+                <Entry entry={e} hidden={show === "gifts" && e.kind === "note"} />
+              </Fragment>
             ))}
             {view.entries.length === 0 && <p className="empty">Nothing on the list yet.</p>}
           </>
         )}
+        {festive && <Flourish />}
       </section>
 
       {relation.seesClaims && (relation.canSuggest || othersIdeas.length > 0) && (
         // Set on a ground of its own: this part is the givers', not the author's.
-        <div className="ideas-band">
+        <div className={ideasHidden ? "ideas-band is-folded" : "ideas-band"}>
           <section className="part">
             <h2>Other ideas</h2>
-            <p>{list.forSelf ? `Secret suggestions from others. ${author} won’t see these.` : "Suggestions from others. Everyone who has joined can see these."}</p>
+            {ideasHidden ? (
+              <HiddenLine label={view.ideas.length === 0 ? "Hidden" : view.ideas.length === 1 ? "1 idea hidden" : `${view.ideas.length} ideas hidden`} title="Show other ideas" onShow={() => hideIdeas(false)} />
+            ) : (
+              <p>
+                {list.forSelf ? `Secret suggestions from others. ${author} won’t see these.` : "Suggestions from others. Everyone who has joined can see these."}{" "}
+                <button type="button" className="textbtn" aria-label="Hide other ideas" onClick={() => hideIdeas(true)}>
+                  Hide
+                </button>
+              </p>
+            )}
           </section>
-          <section className="doc is-live" aria-label="Other ideas">
+          {/* Kept on the page while hidden, so an idea half written is not lost by hiding it. */}
+          <section className="doc is-live" aria-label="Other ideas" hidden={ideasHidden}>
             {othersIdeas.map((e) => (
               <Entry key={e.id} entry={e} />
             ))}
@@ -361,6 +429,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 
       </div>
 
+      <SaveBadge shown={badge} state={saveState} savedAt={savedAt} />
       {problem ? (
         <p className="flash" role="alert">
           {problem}
@@ -386,6 +455,27 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 }
 
 /** The list's title, typed straight into the heading. */
+/**
+ * Whether what has been written is safely saved, and when it last was. It
+ * floats in a corner of the screen, out of the way of the page, so that its
+ * words can change as often as they need to without moving anything.
+ */
+function SaveBadge({ shown, state, savedAt }: { shown: boolean; state: SaveState; savedAt: number | null }) {
+  // The hour depends on where the reader is, which only their browser knows.
+  const inBrowser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  if (!shown) return null;
+  return (
+    <div className={`save-badge is-${state}`} role="status">
+      <span className="save-state">{state === "saving" ? "Saving…" : state === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}</span>
+      {inBrowser && savedAt != null && <span className="save-when">Last saved {savedWhen(savedAt)}</span>}
+    </div>
+  );
+}
+
 function TitleField({ title, url, offline, onState, onProblem }: { title: string; url: string; offline: boolean; onState(state: SaveState): void; onProblem(message: string): void }) {
   const { savers } = useList();
   const [value, setValue] = useState(title);

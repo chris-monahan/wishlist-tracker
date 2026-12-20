@@ -12,13 +12,15 @@
   --berry: #a3352c;
   --serif: var(--font-serif), Georgia, "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Every size of type is a multiple of this, so a reader can ask for it all smaller or larger. */
+  --type: 1;
 }
 
 * { box-sizing: border-box; }
 /* Room for the page's scrollbar is kept whether or not it is showing, so that something opening and
    making the page longer doesn't nudge everything sideways. */
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--serif); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: calc(17px * var(--type))/1.6 var(--serif); }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -27,83 +29,119 @@ a { color: inherit; text-underline-offset: 3px; }
 main { flex: 1; }
 
 /* ---- small shared pieces ---- */
-.btn { display: inline-block; border: 0; border-radius: 4px; padding: 9px 16px; font: 600 13.5px/1 var(--sans); background: var(--ink); color: var(--paper); text-decoration: none; }
+.btn { display: inline-block; border: 0; border-radius: 4px; padding: 9px 16px; font: 600 calc(13.5px * var(--type))/1 var(--sans); background: var(--ink); color: var(--paper); text-decoration: none; }
 .btn.berry { background: var(--berry); color: #fff; }
 /* The green that marks who is getting a gift is also the colour of the button for saying that you are. */
 .btn.pine { background: var(--pine); color: #fff; }
 .btn:hover { filter: brightness(1.12); }
 .btn:disabled { opacity: 0.55; cursor: default; filter: none; }
-.textbtn { border: 0; background: none; padding: 4px 0; font: 500 13px/1.2 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
+.textbtn { border: 0; background: none; padding: 4px 0; font: 500 calc(13px * var(--type))/1.2 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
 .textbtn:hover { color: var(--ink); }
 .textbtn.danger:hover { color: var(--berry); }
-.initials { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); font: 600 11px/1 var(--sans); letter-spacing: 0.04em; color: var(--text); background: var(--chip); }
+.initials { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); font: 600 calc(11px * var(--type))/1 var(--sans); letter-spacing: 0.04em; color: var(--text); background: var(--chip); }
 
 /* ---- the thin strip at the top of every page ---- */
-.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 14px 20px 0; font: 500 13.5px/1 var(--sans); color: var(--mute); }
+.site { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 14px 20px 0; font: 500 calc(13.5px * var(--type))/1 var(--sans); color: var(--mute); }
 .site a { text-decoration: none; }
 .site a:hover { color: var(--ink); }
 .site .who { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---- page title ---- */
 .head { text-align: center; padding: 34px 20px 0; }
-.head h1, .title-field { margin: 0; font-size: clamp(28px, 4.4vw, 38px); font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; overflow-wrap: anywhere; }
+.head h1, .title-field { margin: 0; font-size: calc(clamp(28px, 4.4vw, 38px) * var(--type)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; overflow-wrap: anywhere; }
 .title-field { display: block; width: min(760px, 100%); margin-inline: auto; padding: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; text-align: center; font-family: inherit; }
 .head-rule { width: min(480px, 100%); height: 1px; background: var(--ink); margin: 22px auto 0; }
-.byline { margin: 14px auto 0; max-width: 480px; font: 13px/1.5 var(--sans); color: var(--mute); }
+/* At Christmas the line is broken by a sprig of holly. It takes up no more room than the plain line does. */
+.head-rule.is-decked { display: flex; align-items: center; gap: 10px; background: none; }
+.head-rule.is-decked span { flex: 1; height: 1px; background: var(--ink); }
+.head-rule.is-decked svg { flex: none; margin-block: -10.5px; overflow: visible; }
+/* …and each list is closed with a small star. */
+.flourish { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 34px; }
+.flourish span { width: 44px; height: 1px; background: var(--rule); }
+.flourish svg { flex: none; }
+.byline { margin: 14px auto 0; max-width: 480px; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .byline + .byline { margin-top: 4px; }
-.head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: 13px/1.2 var(--sans); color: var(--mute); }
-.head-actions .state { padding: 4px 0; }
+.head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: calc(13px * var(--type))/1.2 var(--sans); color: var(--mute); }
 
-.switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 20px; font: 500 13px/1 var(--sans); }
+.view { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 34px; margin-top: 20px; }
+/* Hides the notes between the gifts. Only there when the list has notes. */
+.toggle { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; font: 500 calc(13px * var(--type))/1 var(--sans); color: var(--mute); cursor: pointer; }
+.toggle:hover { color: var(--ink); }
+.toggle input { width: 14px; height: 14px; margin: 0; accent-color: var(--pine); cursor: pointer; }
+.switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font: 500 calc(13px * var(--type))/1 var(--sans); }
 .switch button { border: 0; background: none; padding: 5px 0; color: var(--mute); border-bottom: 1px solid transparent; }
 .switch button:hover { color: var(--ink); }
 .switch button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+/* The choice of text size: three letters, each as large as what it stands for. */
+.switch.sizes { align-items: baseline; gap: 4px 6px; font: 500 13px/1 var(--serif); }
+.switch.sizes button { min-width: 22px; padding-inline: 3px; }
+.switch.sizes .small { font-size: 12px; }
+.switch.sizes .regular { font-size: 15px; }
+.switch.sizes .large { font-size: 19px; }
 
 /* ---- the list itself ---- */
 .doc { --gut: calc((100% - 480px) / 2); max-width: 920px; margin: 14px auto 0; padding: 0 20px 56px; }
 .entry { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 16px 26px var(--gut); scroll-margin-top: 20px; }
 .entry.is-hidden { display: none; }
+/* Stands where notes have been hidden: a faint line across the words' column, which brings them back when pressed. */
+.hidden-line { display: flex; align-items: center; gap: 12px; width: calc(100% - var(--gut) - 196px); margin: 0 0 0 var(--gut); padding: 7px 0; border: 0; background: none; font: 500 calc(11.5px * var(--type))/1 var(--sans); letter-spacing: 0.02em; color: var(--mute); cursor: pointer; }
+.hidden-line::before, .hidden-line::after { content: ""; flex: 1; height: 1px; background: var(--rule); opacity: 0.55; }
+.hidden-line:hover { color: var(--ink); }
+.hidden-line:hover::before, .hidden-line:hover::after { opacity: 1; }
 /* Pointing at an entry lays a faint wash behind it, from its text across to the column on the right. */
 .entry::before { content: ""; position: absolute; z-index: -1; inset: 8px 0 8px calc(var(--gut) - 16px); border-radius: 12px; background: rgb(37 34 28 / 0.045); opacity: 0; transition: opacity 0.12s; }
 .entry:hover::before, .entry:target::before { opacity: 1; }
 @media (hover: none) { .entry:hover:not(:target)::before { opacity: 0; } }
 
 .entry-body { display: flex; gap: 22px; align-items: flex-start; }
-.entry-text { flex: 1; min-width: 0; max-width: 400px; }
-.entry-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+/* the words take the whole column unless a picture is beside them */
+.entry-text { flex: 1; min-width: 0; }
+.entry-title { margin: 0; font-size: calc(22px * var(--type)); font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; overflow-wrap: anywhere; }
 .entry-desc { margin: 6px 0 0; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
 .entry-desc a { color: var(--ink); }
 .entry-pic { flex: none; display: block; width: 170px; aspect-ratio: 7 / 4; object-fit: cover; border-radius: 14px; background: var(--field); }
 .entry.note { padding-block: 18px; }
-.note-text { margin: 0; max-width: 440px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
+.note-text { margin: 0; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; font-style: italic; }
 .note-text a { color: var(--ink); }
 .entry.is-removed .entry-title, .entry.is-removed .entry-desc { text-decoration: line-through; color: var(--mute); }
-.entry-flag { margin: 10px 0 0; font: 13px/1.45 var(--sans); color: var(--berry); }
+.entry-flag { margin: 10px 0 0; font: calc(13px * var(--type))/1.45 var(--sans); color: var(--berry); }
 .entry-flag .textbtn { margin-left: 8px; }
-.suggested { margin: 0 0 4px; font: 500 11.5px/1.3 var(--sans); letter-spacing: 0.02em; color: var(--mute); }
+.suggested { margin: 0 0 4px; font: 500 calc(11.5px * var(--type))/1.3 var(--sans); letter-spacing: 0.02em; color: var(--mute); }
 
 /* links written in a description, shown again as cards */
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
-.chip, .card { font: 500 13.5px/1 var(--sans); color: var(--ink); text-decoration: none; border: 1px solid var(--chip-line); background: var(--chip); }
-.chip { white-space: nowrap; border-radius: 999px; padding: 9px 14px; }
+.chip, .card { font: 500 calc(13.5px * var(--type))/1 var(--sans); color: var(--ink); text-decoration: none; border: 1px solid var(--chip-line); background: var(--chip); }
+.chip { display: inline-flex; max-width: 100%; white-space: pre; border-radius: 999px; padding: 9px 14px; }
+.chip-address { min-width: 0; margin-block: -3px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.chip-path { font-weight: 400; color: var(--mute); }
 .card { display: flex; align-items: center; gap: 10px; max-width: min(300px, 100%); border-radius: 12px; padding: 6px 14px 6px 6px; }
 .card.no-thumb { padding-left: 14px; }
 .card img { flex: none; width: 40px; height: 40px; object-fit: cover; border-radius: 8px; background: var(--field); }
 .card-words { min-width: 0; display: grid; gap: 4px; padding-block: 3px; }
 .card-title, .card-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-host { font-weight: 400; font-size: 12px; color: var(--mute); }
+.card-host { font-weight: 400; font-size: calc(12px * var(--type)); color: var(--mute); }
 .chip:hover, .card:hover { border-color: var(--ink); }
 
 /* who has claimed it */
 .entry-aside { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding-top: 2px; font-family: var(--sans); }
-.by { font-size: 11.5px; line-height: 1; color: var(--mute); letter-spacing: 0.02em; }
-.entry-aside .btn { padding: 9px 11px; font-size: 13px; white-space: nowrap; }
-.tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1 var(--sans); padding: 7px 12px; border-radius: 4px; background: var(--pine-soft); color: var(--pine); }
+.by { font-size: calc(11.5px * var(--type)); line-height: 1; color: var(--mute); letter-spacing: 0.02em; }
+.entry-aside .btn { padding: 9px 11px; font-size: calc(13px * var(--type)); white-space: nowrap; }
+.tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(13px * var(--type))/1 var(--sans); padding: 7px 12px; border-radius: 4px; background: var(--pine-soft); color: var(--pine); }
 .tag.me { background: var(--pine); color: #fff; }
 /* Your own name with the way to take it back beside it. In the column on the right the name stays
    against the edge with the others, so the words go to its left. */
 .mine { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 8px; max-width: 100%; }
 .mine .textbtn { white-space: nowrap; }
+/* At Christmas, a few stars come and go around your name when you say you are getting something. */
+.mine { position: relative; }
+.cheer { position: absolute; right: -15px; top: 50%; margin-top: -26px; overflow: visible; pointer-events: none; }
+.cheer path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cheer 0.75s ease-out both; }
+@keyframes cheer {
+  0% { opacity: 0; transform: scale(0) rotate(-30deg); }
+  35% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  100% { opacity: 0; transform: scale(0.6) rotate(25deg) translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) { .cheer { display: none; } }
 /* Stands in for the names that are folded away on a gift many people are getting. */
 .tag.more { border: 1px solid var(--chip-line); background: none; padding: 6px 11px; font-weight: 500; color: var(--mute); cursor: pointer; }
 .tag.more:hover { border-color: var(--ink); color: var(--ink); }
@@ -127,31 +165,31 @@ main { flex: 1; }
 /* Open under its gift, the mark becomes a tab on the chat: same surface, one border running round
    both. The mark's bottom edge sits over the chat's top border and hides that stretch of it. */
 .entry:has(> .chat) .chatline { position: relative; z-index: 1; border-color: var(--chip-line); border-bottom-color: var(--chip); border-radius: 8px 8px 0 0; background: var(--chip); color: var(--ink); }
-.chat-count { font: 600 12.5px/1 var(--sans); }
+.chat-count { font: 600 calc(12.5px * var(--type))/1 var(--sans); }
 .chat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--berry); }
 /* The open chat is an item of the entry in its own right, beneath the words and the names alike. */
 /* It starts exactly where the mark ends, and reaches as far left as the mark does, so the two meet. */
-.chat { grid-column: 1 / -1; margin: 8px -6px 0; padding: 12px 14px; border-radius: 0 10px 10px 10px; background: var(--chip); border: 1px solid var(--chip-line); font: 13.5px/1.45 var(--sans); color: var(--text); }
+.chat { grid-column: 1 / -1; margin: 8px -6px 0; padding: 12px 14px; border-radius: 0 10px 10px 10px; background: var(--chip); border: 1px solid var(--chip-line); font: calc(13.5px * var(--type))/1.45 var(--sans); color: var(--text); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 2px 0; }
-.chat-title { font: 600 13.5px/1.2 var(--sans); color: var(--ink); }
-.chat-about, .chat-quiet { margin: 0; font-size: 12px; color: var(--mute); }
+.chat-title { font: 600 calc(13.5px * var(--type))/1.2 var(--sans); color: var(--ink); }
+.chat-about, .chat-quiet { margin: 0; font-size: calc(12px * var(--type)); color: var(--mute); }
 .chat-quiet { margin-top: 10px; }
-.chat-gift { display: none; margin: 0 0 4px; font: 600 15px/1.3 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.chat-gift { display: none; margin: 0 0 4px; font: 600 calc(15px * var(--type))/1.3 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
 /* However much has been said, the chat stays a manageable size and scrolls within itself. */
 .chat-log { list-style: none; margin: 10px -6px 0 0; padding: 0 6px 0 0; display: grid; gap: 8px; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
 .chat-said { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
 .chat-who { font-weight: 600; color: var(--ink); }
 .chat-words { white-space: pre-line; overflow-wrap: anywhere; }
 .chat-words a { color: var(--ink); }
-.chat-meta { grid-column: 2; display: flex; gap: 10px; align-items: baseline; font-size: 11.5px; color: var(--mute); }
-.chat-meta .textbtn { padding: 0; font-size: 11.5px; opacity: 0; }
+.chat-meta { grid-column: 2; display: flex; gap: 10px; align-items: baseline; font-size: calc(11.5px * var(--type)); color: var(--mute); }
+.chat-meta .textbtn { padding: 0; font-size: calc(11.5px * var(--type)); opacity: 0; }
 .chat-said:hover .textbtn, .chat-meta .textbtn:focus-visible { opacity: 1; }
 @media (hover: none) { .chat-meta .textbtn { opacity: 1; } }
-.chat-event { font-size: 12.5px; font-style: italic; color: var(--pine); }
-.chat-event time { margin-left: 8px; font-style: normal; font-size: 11.5px; color: var(--mute); }
-.chat-problem { margin: 8px 0 0; font-size: 12.5px; color: var(--berry); }
+.chat-event { font-size: calc(12.5px * var(--type)); font-style: italic; color: var(--pine); }
+.chat-event time { margin-left: 8px; font-style: normal; font-size: calc(11.5px * var(--type)); color: var(--mute); }
+.chat-problem { margin: 8px 0 0; font-size: calc(12.5px * var(--type)); color: var(--berry); }
 .chat-form { display: flex; gap: 10px; align-items: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--chip-line); }
-.chat-form textarea { flex: 1; min-width: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; padding: 2px 0; font: 13.5px/1.45 var(--sans); color: var(--ink); }
+.chat-form textarea { flex: 1; min-width: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; padding: 2px 0; font: calc(13.5px * var(--type))/1.45 var(--sans); color: var(--ink); }
 .chat-form textarea::placeholder { color: var(--mute); }
 .chat-form .textbtn:disabled { opacity: 0.4; cursor: default; }
 
@@ -161,7 +199,7 @@ main { flex: 1; }
 textarea.entry-desc { margin-top: 6px; white-space: pre-wrap; }
 textarea.note-text { white-space: pre-wrap; }
 .entry.is-draft:not(.is-active) { padding-block: 18px; }
-.draft-hint { margin: 8px 0 0; font: 12.5px/1.3 var(--sans); color: var(--mute); }
+.draft-hint { margin: 8px 0 0; font: calc(12.5px * var(--type))/1.3 var(--sans); color: var(--mute); }
 
 /* in the margin beside the entry being written: what can be done to it */
 .margin { position: absolute; top: 22px; left: 0; width: calc(var(--gut) - 26px); display: flex; justify-content: flex-end; align-items: center; gap: 2px; }
@@ -173,14 +211,14 @@ textarea.note-text { white-space: pre-wrap; }
 @media (hover: none), (max-width: 760px) { .margin .touch-only { display: grid; } }
 .more { position: relative; display: inline-flex; }
 .menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: grid; min-width: 190px; padding: 5px; border: 1px solid var(--chip-line); border-radius: 9px; background: var(--chip); box-shadow: 0 8px 24px rgb(37 34 28 / 0.14); }
-.menu button { border: 0; border-radius: 5px; background: none; padding: 8px 10px; text-align: left; white-space: nowrap; font: 500 13.5px/1.2 var(--sans); color: var(--ink); }
+.menu button { border: 0; border-radius: 5px; background: none; padding: 8px 10px; text-align: left; white-space: nowrap; font: 500 calc(13.5px * var(--type))/1.2 var(--sans); color: var(--ink); }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--field); outline: 0; }
 .menu button:disabled { color: var(--mute); cursor: default; }
 /* Each entry is a layer of its own, and a later one is drawn over an earlier
    one. A menu that hangs down past its entry would be covered by the next,
    and lose its clicks to it, unless its entry is lifted while it is open. */
 .entry:has(.menu) { z-index: 3; }
-.inserter { position: absolute; top: -13px; left: calc(var(--gut) - 44px); width: 26px; height: 26px; display: grid; place-items: center; padding: 0 0 2px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--mute); font: 400 17px/1 var(--sans); opacity: 0; transition: opacity 0.12s; z-index: 1; }
+.inserter { position: absolute; top: -13px; left: calc(var(--gut) - 44px); width: 26px; height: 26px; display: grid; place-items: center; padding: 0 0 2px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--mute); font: 400 calc(17px * var(--type))/1 var(--sans); opacity: 0; transition: opacity 0.12s; z-index: 1; }
 .entry:hover > .inserter, .inserter:focus-visible { opacity: 1; }
 .inserter:hover { color: var(--ink); border-color: var(--ink); }
 @media (hover: none) { .inserter { display: none; } }
@@ -188,10 +226,20 @@ textarea.note-text { white-space: pre-wrap; }
 /* ---- a second part of a list: ideas from other people ---- */
 /* The list page is a column at least as tall as the window, so that the band the ideas sit on can
    run on to the bottom of it instead of stopping short and leaving a strip of paper beneath. */
-.list-page { display: flex; flex-direction: column; min-height: calc(100vh - 58px); }
+.list-page { display: flex; flex-direction: column; min-height: calc(100vh - 58px); font-size: calc(17px * var(--type)); }
+.list-page[data-text="small"] { --type: 0.85; }
+.list-page[data-text="large"] { --type: 1.2; }
+/* The head of the page keeps its size, so the choice of size stays under the hand that is choosing. */
+.list-page > .head { --type: 1; font-size: 17px; }
 .list-page.is-sample { min-height: 0; }
 .list-page > * { flex: none; width: 100%; }
 .list-page > .ideas-band { flex: 1 0 auto; }
+/* Room below the end of whatever is being written, so that its last line can be brought up the
+   screen and is not typed hard against the bottom edge. */
+.list-page:not(.is-sample) > .doc:last-child:has(.field), .list-page:not(.is-sample) > .ideas-band:last-child:not(.is-folded):has(.field) { padding-bottom: max(170px, 32vh); }
+/* …and the browser is told to use that room: as the typing moves down, it brings the line up before
+   it reaches the edge, where otherwise it would let it sit on the edge. */
+html:has(.doc .field) { scroll-padding-bottom: min(150px, 22vh); }
 /* A pale green ground, the colour of everything givers do, for the part of the page that is theirs
    and that the list's own author never sees. */
 .ideas-band { background: #e7ecdd; padding-top: 34px; }
@@ -199,90 +247,128 @@ textarea.note-text { white-space: pre-wrap; }
 .ideas-band .part h2::before { display: none; }
 .ideas-band .tag:not(.me):not(.more) { background: #cfdcc9; }
 .part { max-width: 920px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }
-.part h2 { margin: 0; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+.part h2 { margin: 0; font: 600 calc(12px * var(--type))/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
 .part h2::before { content: ""; display: block; width: min(480px, 100%); height: 1px; background: var(--rule); margin: 0 auto 26px; }
-.part p { margin: 10px auto 0; max-width: 440px; font: 13px/1.5 var(--sans); color: var(--mute); }
+.part p { margin: 10px auto 0; max-width: 440px; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .part + .doc { margin-top: 6px; }
+/* The ideas folded away: the band keeps its heading, and a line to bring them back. */
+.part .hidden-line { width: min(480px, 100%); margin: 12px auto 0; }
+.part .textbtn { padding: 0; font: inherit; font-weight: 500; }
+.ideas-band.is-folded { padding-bottom: 30px; }
+.ideas-band .hidden-line::before, .ideas-band .hidden-line::after { background: var(--pine); opacity: 0.3; }
+.ideas-band .hidden-line:hover::before, .ideas-band .hidden-line:hover::after { opacity: 0.7; }
 .empty { padding: 26px 10px 0 var(--gut); color: var(--mute); font-style: italic; margin: 0; }
 
 .flash button { margin-left: 14px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 /* a short question put in front of the page */
-.ask { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--chip-line); border-radius: 12px; background: var(--chip); color: var(--ink); font: 14.5px/1.5 var(--sans); box-shadow: 0 18px 48px rgb(37 34 28 / 0.22); }
+.ask { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--chip-line); border-radius: 12px; background: var(--chip); color: var(--ink); font: calc(14.5px * var(--type))/1.5 var(--sans); box-shadow: 0 18px 48px rgb(37 34 28 / 0.22); }
 .ask::backdrop { background: rgb(37 34 28 / 0.32); }
 .ask-body { padding: 24px 26px 22px; }
-.ask h2 { margin: 0 0 10px; font: 600 20px/1.25 var(--serif); }
+.ask h2 { margin: 0 0 10px; font: 600 calc(20px * var(--type))/1.25 var(--serif); }
 .ask-words p { margin: 0 0 8px; color: var(--text); }
 .ask-answers { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 20px; margin-top: 18px; }
 
-.flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 13.5px/1.35 var(--sans); box-shadow: 0 6px 24px rgb(37 34 28 / 0.25); }
+.flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 calc(13.5px * var(--type))/1.35 var(--sans); box-shadow: 0 6px 24px rgb(37 34 28 / 0.25); }
+
+/* Whether what has been written is saved, and when it last was. In a corner of the screen, so its words can change without moving the page. */
+.save-badge { position: fixed; right: 18px; bottom: 18px; z-index: 15; display: grid; gap: 4px; min-width: 176px; padding: 10px 14px 10px 30px; border: 1px solid var(--chip-line); border-radius: 10px; background: var(--chip); box-shadow: 0 8px 22px -14px rgb(37 34 28 / 0.4); font: 500 12.5px/1.2 var(--sans); color: var(--text); }
+.save-badge::before { content: ""; position: absolute; left: 13px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--pine); }
+.save-badge.is-saving::before { background: var(--rule); animation: saving 1s ease-in-out infinite alternate; }
+.save-badge.is-failed { border-color: var(--berry); color: var(--berry); }
+.save-badge.is-failed::before { background: var(--berry); }
+.save-when { font-weight: 400; font-size: 11.5px; color: var(--mute); }
+@keyframes saving { from { opacity: 0.35; } to { opacity: 1; } }
+/* The chat at the side stops short of it. */
+.list-page:has(~ .save-badge) .chat.is-side { max-height: calc(100vh - 176px); }
+/* On the page of samples there are several lists, so each keeps its own beneath it. */
+.list-page.is-sample ~ .save-badge { position: static; width: max-content; margin: 14px auto 0; box-shadow: none; }
 
 .cta { position: sticky; bottom: 0; text-align: center; padding: 22px 20px 26px; background: var(--paper); border-top: 1px solid var(--ink); }
-.cta p { margin: 0 0 12px; font-size: 16px; }
+.cta p { margin: 0 0 12px; font-size: calc(16px * var(--type)); }
 
 /* ---- the home page: where the lists are kept ---- */
-.shelf { max-width: 920px; margin: 0 auto; padding: 18px 20px 72px; }
+/* ---- the front page, for someone who is not signed in ---- */
+.front { max-width: 500px; margin: 0 auto; padding: 9vh 20px 72px; text-align: center; }
+.front-sheet { position: relative; display: inline-block; transform: rotate(-4deg); filter: drop-shadow(0 9px 8px rgb(37 34 28 / 0.14)); }
+.front-sheet svg { display: block; }
+/* At Christmas a sprig of holly is pinned to the top of the sheet. */
+.front-sheet svg + svg { position: absolute; left: 2px; top: -10px; }
+.front h1 { margin: 30px 0 0; font-size: calc(clamp(30px, 5vw, 40px) * var(--type)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; }
+.front-lead { margin: 14px auto 0; max-width: 410px; color: var(--text); text-wrap: balance; }
+.front .btn { margin-top: 30px; padding: 12px 24px; font-size: calc(14.5px * var(--type)); }
+.front-note { margin: 20px 0 0; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
+
+/* A page whose last line stays at the bottom of the screen however little is above it. */
+.footed { display: flex; flex-direction: column; }
+/* Which version of the app this is. There for whoever looks after the site, and easy to overlook. */
+.version { margin-top: auto; padding: 0 20px 14px; text-align: center; font: 11px/1.3 var(--sans); letter-spacing: 0.02em; color: var(--mute); opacity: 0.6; }
+.version a { text-decoration: none; }
+.version:hover { opacity: 1; }
+.version a:hover { text-decoration: underline; }
+
+.shelf { width: 100%; max-width: 920px; margin: 0 auto; padding: 18px 20px 72px; }
 .shelf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
-.shelf-head h1 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.2; }
+.shelf-head h1 { margin: 0; font-size: calc(28px * var(--type)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.2; }
 .search { flex: 0 1 320px; display: flex; }
-.search input { width: 100%; border: 1px solid transparent; border-radius: 6px; background: var(--field); padding: 9px 12px; outline: 0; font: 15px/1.4 var(--sans); }
+.search input { width: 100%; border: 1px solid transparent; border-radius: 6px; background: var(--field); padding: 9px 12px; outline: 0; font: calc(15px * var(--type))/1.4 var(--sans); }
 .search input::placeholder { color: var(--mute); }
 .search input:focus { border-color: var(--rule); background: var(--chip); }
-.group-label { margin: 40px 0 16px; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+.group-label { margin: 40px 0 16px; font: 600 calc(12px * var(--type))/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
 .sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 22px; }
 .sheet { display: grid; gap: 12px; align-content: start; text-decoration: none; }
 /* each list in miniature, as a sheet of paper */
 .sheet-page { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; height: 236px; overflow: hidden; padding: 24px 20px 0; border: 1px solid var(--chip-line); border-radius: 5px; background: var(--chip); box-shadow: 0 10px 18px -14px rgb(37 34 28 / 0.35); transition: transform 0.14s, box-shadow 0.14s; }
 .sheet-page::after { content: ""; position: absolute; inset: auto 0 0; height: 70px; background: linear-gradient(rgb(251 248 241 / 0), var(--chip)); }
 .sheet:hover .sheet-page { transform: translateY(-3px); box-shadow: 0 16px 22px -14px rgb(37 34 28 / 0.4); }
-.sheet-title { max-width: 100%; text-align: center; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sheet-title { max-width: 100%; text-align: center; font-size: calc(15px * var(--type)); line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sheet-rule { flex: none; width: 62%; height: 1px; margin: 2px 0 6px; background: var(--ink); }
-.sheet-line { align-self: stretch; padding-left: 8%; font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet-page.blank { justify-content: center; padding-bottom: 24px; border-style: dashed; background: none; box-shadow: none; font: 500 13.5px/1.3 var(--sans); color: var(--mute); }
+.sheet-line { align-self: stretch; padding-left: 8%; font-size: calc(12px * var(--type)); font-weight: 600; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-page.blank { justify-content: center; padding-bottom: 24px; border-style: dashed; background: none; box-shadow: none; font: 500 calc(13.5px * var(--type))/1.3 var(--sans); color: var(--mute); }
 .sheet-page.blank::after { display: none; }
 .sheet:hover .sheet-page.blank { transform: none; box-shadow: none; color: var(--ink); border-color: var(--ink); }
-.sheet-foot { display: flex; gap: 10px; align-items: flex-start; font: 12.5px/1.35 var(--sans); color: var(--mute); }
+.sheet-foot { display: flex; gap: 10px; align-items: flex-start; font: calc(12.5px * var(--type))/1.35 var(--sans); color: var(--mute); }
 .sheet-foot > span:last-child { display: grid; min-width: 0; }
-.sheet-foot b { font-weight: 600; font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+.sheet-foot b { font-weight: 600; font-size: calc(13.5px * var(--type)); color: var(--ink); overflow-wrap: anywhere; }
 .results { max-width: 560px; margin: 28px 0 0; }
-.results-note { font: 13px/1.5 var(--sans); color: var(--mute); }
+.results-note { font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .result { display: block; padding: 16px 0; border-top: 1px solid var(--rule); text-decoration: none; }
 .result:last-child { border-bottom: 1px solid var(--rule); }
 .result:hover .result-title { text-decoration: underline; text-underline-offset: 3px; }
-.result-title { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.result-title { margin: 0; font-size: calc(19px * var(--type)); font-weight: 600; line-height: 1.3; }
 .result-body { margin: 2px 0 0; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.result-from { margin: 6px 0 0; font: 12.5px/1.3 var(--sans); color: var(--mute); }
+.result-from { margin: 6px 0 0; font: calc(12.5px * var(--type))/1.3 var(--sans); color: var(--mute); }
 
 /* ---- slips: every page that is neither a list nor the collection of lists ---- */
 .ground { background: var(--field); }
 .slip { width: min(400px, calc(100% - 32px)); margin: 7vh auto 72px; padding: 28px 28px 30px; border: 1px solid var(--chip-line); border-radius: 12px; background: var(--chip); font-family: var(--sans); }
 .slip.wide { width: min(480px, calc(100% - 32px)); margin-top: 3vh; }
-.slip h1 { margin: 0; font: 600 19px/1.3 var(--sans); letter-spacing: -0.005em; }
-.slip-lead { margin: 6px 0 0; font: 13.5px/1.5 var(--sans); color: var(--mute); }
+.slip h1 { margin: 0; font: 600 calc(19px * var(--type))/1.3 var(--sans); letter-spacing: -0.005em; }
+.slip-lead { margin: 6px 0 0; font: calc(13.5px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .slip > .form, .slip > .plain { margin-top: 24px; }
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.form label { display: grid; gap: 4px; font: 500 12px/1.3 var(--sans); color: var(--mute); letter-spacing: 0.02em; }
-.form input[type="text"], .form input[type="email"], .form input[type="password"] { width: 100%; border: 0; border-bottom: 1px solid var(--chip-line); border-radius: 0; background: none; padding: 6px 0; outline: 0; font: 16px/1.4 var(--sans); color: var(--ink); }
+.form label { display: grid; gap: 4px; font: 500 calc(12px * var(--type))/1.3 var(--sans); color: var(--mute); letter-spacing: 0.02em; }
+.form input[type="text"], .form input[type="email"], .form input[type="password"] { width: 100%; border: 0; border-bottom: 1px solid var(--chip-line); border-radius: 0; background: none; padding: 6px 0; outline: 0; font: calc(16px * var(--type))/1.4 var(--sans); color: var(--ink); }
 .form input:focus { border-bottom-color: var(--ink); }
-.form .hint { font: 12.5px/1.45 var(--sans); color: var(--mute); margin: 0; }
-.form .error { font: 500 13.5px/1.45 var(--sans); color: var(--berry); margin: 0; }
-.form .done { font: 13.5px/1.5 var(--sans); color: var(--pine); margin: 0; }
+.form .hint { font: calc(12.5px * var(--type))/1.45 var(--sans); color: var(--mute); margin: 0; }
+.form .error { font: 500 calc(13.5px * var(--type))/1.45 var(--sans); color: var(--berry); margin: 0; }
+.form .done { font: calc(13.5px * var(--type))/1.5 var(--sans); color: var(--pine); margin: 0; }
 .form .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-.form a { font: 500 13px/1.2 var(--sans); color: var(--mute); }
+.form a { font: 500 calc(13px * var(--type))/1.2 var(--sans); color: var(--mute); }
 .form a:hover { color: var(--ink); }
-.form h2 { margin: 12px 0 -6px; padding-top: 24px; border-top: 1px solid var(--chip-line); font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+.form h2 { margin: 12px 0 -6px; padding-top: 24px; border-top: 1px solid var(--chip-line); font: 600 calc(12px * var(--type))/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
 .choices { display: grid; gap: 10px; border: 0; margin: 0; padding: 0; }
-.choices legend { padding: 0 0 8px; font: 500 12px/1.3 var(--sans); color: var(--mute); letter-spacing: 0.02em; }
+.choices legend { padding: 0 0 8px; font: 500 calc(12px * var(--type))/1.3 var(--sans); color: var(--mute); letter-spacing: 0.02em; }
 .form label.choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 14px; border: 1px solid var(--chip-line); border-radius: 10px; background: var(--paper); cursor: pointer; letter-spacing: 0; }
 .choice:has(input:checked) { border-color: var(--ink); }
 .choice input { grid-row: span 2; margin: 3px 0 0; accent-color: var(--pine); }
-.choice b { font: 600 15px/1.3 var(--sans); color: var(--ink); }
-.choice span { font: 13px/1.45 var(--sans); color: var(--mute); }
+.choice b { font: 600 calc(15px * var(--type))/1.3 var(--sans); color: var(--ink); }
+.choice span { font: calc(13px * var(--type))/1.45 var(--sans); color: var(--mute); }
 .copybox { display: flex; gap: 10px; align-items: center; }
-.copybox code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 9px 10px; border-radius: 6px; background: var(--field); font: 12.5px/1.3 ui-monospace, Consolas, monospace; color: var(--text); }
-.plain p { margin: 0; font: 14.5px/1.55 var(--sans); color: var(--text); }
+.copybox code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 9px 10px; border-radius: 6px; background: var(--field); font: calc(12.5px * var(--type))/1.3 ui-monospace, Consolas, monospace; color: var(--text); }
+.plain p { margin: 0; font: calc(14.5px * var(--type))/1.55 var(--sans); color: var(--text); }
 
 /* ---- specimen page ---- */
-.spec-label { margin: 56px 0 0; padding: 8px 20px; background: #1d1c1a; color: #d9d5cc; font: 500 13px/1.4 var(--sans); text-align: center; }
+.spec-label { margin: 56px 0 0; padding: 8px 20px; background: #1d1c1a; color: #d9d5cc; font: 500 calc(13px * var(--type))/1.4 var(--sans); text-align: center; }
 
 /* A chat opens under its gift. Where there is room it can be moved out to a pane on the right, and
    the page moves over to make space for it. This is done with positioning alone: the chat is still
@@ -309,6 +395,14 @@ textarea.note-text { white-space: pre-wrap; }
   .site { padding-top: 10px; }
   .head { padding-top: 22px; }
   .doc { --gut: 0px; padding-inline: 18px; }
+  .hidden-line { width: 100%; }
+  /* On a phone the save badge is one short line: when it was last saved, or that it is saving. It
+     makes way for a message across the bottom of the screen. */
+  .save-badge { right: 12px; bottom: 12px; min-width: 0; padding: 7px 12px 7px 26px; border-radius: 999px; font-size: 11.5px; }
+  .save-badge::before { left: 11px; top: 10px; width: 7px; height: 7px; }
+  .save-badge.is-saved .save-state:has(+ .save-when), .save-badge:not(.is-saved) .save-when { display: none; }
+  .save-when { color: var(--text); }
+  .save-badge:has(+ .flash) { display: none; }
   /* On a phone an entry is a single column of its parts, except for the last row, which the chat's
      mark (on the left) shares with the names and the button (on the right). For that the text
      column's box is dissolved, so the mark inside it can be placed beside what follows it. */
@@ -318,7 +412,7 @@ textarea.note-text { white-space: pre-wrap; }
   .entry-main > .chat-mark { grid-column: 1; align-self: center; margin: 12px 0 0; padding: 0; }
   .chatline { padding: 7px 9px; margin-left: -9px; }
   .entry-body { flex-wrap: wrap; }
-  .entry-text { flex-basis: 100%; max-width: none; }
+  .entry-text { flex-basis: 100%; }
   .entry-pic { width: min(280px, 100%); }
   .entry-aside { grid-column: 2; align-self: center; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 0; }
   .entry-aside:empty { display: none; }
@@ -333,15 +427,15 @@ textarea.note-text { white-space: pre-wrap; }
   .inserter { display: none; }
   .empty { padding-left: 0; }
   .cta { padding: 14px 18px 16px; }
-  .cta p { font-size: 15px; margin-bottom: 10px; }
-  .shelf-head h1 { font-size: 24px; }
+  .cta p { font-size: calc(15px * var(--type)); margin-bottom: 10px; }
+  .shelf-head h1 { font-size: calc(24px * var(--type)); }
   .search { flex-basis: 100%; }
   .slip { margin-top: 3vh; padding: 22px 20px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- gifts taken off a list, waiting to be put back ---- */
-.banner { margin: 14px 0 0; padding: 9px 20px; background: var(--field); text-align: center; font: 500 13px/1.4 var(--sans); color: var(--text); }
+.banner { margin: 14px 0 0; padding: 9px 20px; background: var(--field); text-align: center; font: 500 calc(13px * var(--type))/1.4 var(--sans); color: var(--text); }
 .banner a { color: var(--ink); }
 .set-aside .entry-title, .set-aside .entry-desc { color: var(--mute); }
 .set-aside .entry-pic { opacity: 0.55; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useReducer } from "react";
-import { findLinks, hostOf } from "@/lib/text";
+import { findLinks, hostOf, pathOf } from "@/lib/text";
 import type { LinkPreview } from "@/lib/types";
 import { call } from "./call";
 
@@ -67,8 +67,13 @@ export function LinkCards({ previews }: { previews: LinkPreview[] }) {
             </span>
           </a>
         ) : (
-          <a key={p.url} className="chip" href={p.url} target="_blank" rel="noopener noreferrer">
-            {p.host} ↗
+          // With no title to go by, the address itself has to say what the link is.
+          <a key={p.url} className="chip" href={p.url} title={p.url} target="_blank" rel="noopener noreferrer">
+            <span className="chip-address">
+              {p.host}
+              <span className="chip-path">{pathOf(p.url)}</span>
+            </span>
+            <span aria-hidden> ↗</span>
           </a>
         ),
       )}

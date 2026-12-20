@@ -95,6 +95,12 @@ export interface ListView {
   lastVisit: number;
   /** How many gifts the author has taken off the list and could put back. Zero for anyone else. */
   removedCount: number;
+  /**
+   * When the words of the list's own gifts and notes were last saved. Only for
+   * someone who can edit it, and never moved by what others add or do, so it
+   * gives nothing away about them.
+   */
+  savedAt?: number;
 }
 
 /** A list as it goes on paper: its own gifts and notes, the same for whoever asks. */

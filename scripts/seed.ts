@@ -45,7 +45,7 @@ async function main() {
 
   // What the app would have found by looking at each linked page.
   const preview = (url: string, title: string | null, site: string | null, image: string | null) =>
-    db.insertInto("link_previews").values({ id: sha256(url), url, title, site, image, fetched_at: now() }).execute();
+    db.insertInto("link_previews").values({ id: sha256(url), url, title, site, image, tries: title ? 0 : 1, fetched_at: now() }).execute();
   await preview("https://www.example.com/socks/merino-hiker", "Merino hiker socks, three pairs", "Example Outdoors", coffee);
   await preview("https://www.example.org/outdoor/socks", "Walking socks | Example Wool Co.", null, null);
   await preview("https://www.example.net/lighting/desk-lamp", "The classic desk lamp in racing green", "Example Lighting", lamp);

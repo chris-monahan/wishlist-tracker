@@ -9,6 +9,8 @@ interface Props {
   lead?: ReactNode;
   /** A little more room, for pages with several parts. */
   wide?: boolean;
+  /** Something for the very bottom of the page, below the panel. */
+  foot?: ReactNode;
   children?: ReactNode;
 }
 
@@ -18,15 +20,16 @@ interface Props {
  * ground, in the plain type the site uses for its own voice, so it is never
  * mistaken for somebody's list.
  */
-export function Slip({ user, title, lead, wide, children }: Props) {
+export function Slip({ user, title, lead, wide, foot, children }: Props) {
   return (
-    <main className="ground">
+    <main className="ground footed">
       <SiteStrip user={user} />
       <section className={wide ? "slip wide" : "slip"}>
         <h1>{title}</h1>
         {lead && <p className="slip-lead">{lead}</p>}
         {children}
       </section>
+      {foot}
     </main>
   );
 }

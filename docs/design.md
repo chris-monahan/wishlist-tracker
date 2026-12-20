@@ -64,7 +64,8 @@ A gift has one required part and several optional ones:
   find it.
 - **One picture.**
 - **Links.** Any link written in the description also appears beneath the
-  gift as a small card.
+  gift as a small card: the linked page's title where it gives one, and
+  the address in full where it does not.
 
 A gift must look right with any combination of these: a bare line; a line
 and a paragraph; a line and a picture; all of them with three links
@@ -77,7 +78,16 @@ in the same flow as the gifts. A note is free text and can run to several
 paragraphs.
 
 Because notes are the author's commentary and gifts are the substance,
-anyone looking at a list can choose to see just the gifts.
+anyone looking at a list that has notes can hide them. A faint line then
+stands wherever notes were, saying how many are hidden there, and pressing
+it brings them back.
+
+Anyone can also choose how large a list's words are set: small, regular or
+large. Some people want more of a list on the screen and some want it
+easier to read, and neither should have to put up with the other's
+choice. It is each reader's own, kept in their browser and applied to
+every list they open. It changes the list itself; the head of the page,
+where the choice is made, stays as it is.
 
 ### Writing and editing
 
@@ -94,6 +104,13 @@ removed gift is not destroyed at all: it waits on a page of its own, out of
 the way, where the author can put it back on the list later. Notes are not
 kept like this. They are paragraphs of a document, and a recycle bin for
 paragraphs would be strange.
+
+There is no button for saving. What is written is saved as it is written,
+and a small panel in the corner of the screen says whether everything is
+saved and when it last was. It floats there, clear of the page, so that
+its words can change as often as they need to without anything on the page
+moving. The time it gives is only ever the writer's own: it is not moved by
+what anyone else adds to or does on the list.
 
 The freedom is deliberate, and so are its limits. The author can write
 freely and arrange entries freely, but cannot style text or build layouts.
@@ -209,6 +226,13 @@ It is for the thing you know they would love and would never ask for. Like
 everything else here it is understated: an ordinary gift, quietly marked as
 someone's suggestion.
 
+The ideas sit together after the list's own gifts, on a ground of their
+own. A giver who would sooner not see them, to read the list as its writer
+wrote it or to choose something without being steered, can fold them away.
+Their heading stays, with a line saying how many are hidden, and pressing
+that line brings them back. The choice is each reader's own and kept in
+their browser, as with hidden notes.
+
 Whoever added an idea can take it off again, and that takes them off it
 too. If someone else is getting it, they are told it has gone and it stays
 in front of them until they let go. Undoing the removal brings back the idea
@@ -233,7 +257,8 @@ able to see what they pick.
 
 ## Kinds of page
 
-There are three kinds of page, and each looks like what it is.
+There are three kinds of page, and each looks like what it is. A fourth,
+the front page, is only a door to them.
 
 - **A list is a document.** A centred title over a rule, on paper, with the
   entries beneath. Only lists look like this, so the look itself says "this
@@ -245,6 +270,11 @@ There are three kinds of page, and each looks like what it is.
   starting a list: small panels on a darker ground, in the plain type the
   app uses when it is speaking for itself and not showing something a
   person wrote. They should never be mistaken for a list.
+- **The front page is a door.** Someone who is not signed in and arrives at
+  the site's address, and not at a list, finds one sentence saying what the
+  place is and the way to sign in. It is there so that the address leads
+  somewhere that explains itself, not to persuade anyone of anything: the
+  people it is for were told about it by someone they know.
 
 ## People and lists
 
@@ -324,7 +354,7 @@ is a matter of revealing it.
 - "Bought" and "wrapped" statuses, and a shopping tracker
 - Priority levels
 - Countdowns, categories and other furniture
-- Any landing page, pitch, or promotional wording
+- Any pitch or promotional wording, on the front page or anywhere else
 
 ## Where it will live
 
@@ -385,10 +415,23 @@ without the list ceasing to look like a document.
 like one. The same app holds birthday lists, and should not look out of
 place in June.
 
+At Christmas a list is decorated, lightly: a sprig of holly in the line
+under its title, a small star to close it, and a few stars around your name
+at the moment you say you are getting something. The decorations are drawn,
+never emoji; they sit at the edges of a list and never among its gifts; and
+no wording changes with them. They go up on the first of December and come
+down on the 28th, on every list, so that for the rest of the year nothing
+is left hanging.
+
 **Rich links, on other people's terms.** Link cards and pictures drawn from
 shops' pages make a list more useful and better looking, but depend on what
 those pages offer. A gift has to look right when a link yields nothing but
-its address.
+its address. Some pages turn away anything that is not a person at a
+browser, and some are only briefly out of sorts; a page that yields nothing
+is tried again a few times over the following week, and after that its
+address stands for it. A picture is taken from what a page offers for the
+purpose. Amazon offers none, so its picture is found in the page itself,
+which holds only for as long as Amazon builds its pages the same way.
 
 **Minimal accounts, real recovery.** Asking for as little as possible keeps
 joining light. A password with no way back in is a dead end, which is why

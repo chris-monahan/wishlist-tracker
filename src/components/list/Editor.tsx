@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
+import { runFrom } from "@/lib/runs";
 import { extractLinks, randomId } from "@/lib/text";
 import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
 import { Ask } from "./Ask";
 import { call, uploadPicture } from "./call";
 import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
-import { GettingAside, GettingNotices } from "./Entry";
+import { GettingAside, GettingNotices, HiddenNotes } from "./Entry";
 import { IconButton, MoreMenu, type MenuItem } from "./Icon";
 import { LinkCards, usePreviews } from "./Links";
 
@@ -33,13 +34,14 @@ function withDraft(blocks: Block[]): Block[] {
 /** A text box that grows with what is typed in it and has no visible edges. */
 function Text({ value, className, ...rest }: { value: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const { textSize } = useList();
   const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, []);
-  useLayoutEffect(fit, [fit, value]);
+  useLayoutEffect(fit, [fit, value, textSize]);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -63,6 +65,8 @@ interface Props {
   initial: EntryView[];
   /** Show only the gifts, leaving the notes between them out of sight. */
   hideNotes?: boolean;
+  /** Asked for by pressing the line that stands where notes are hidden. */
+  onShowNotes?(): void;
   /** Told whether anything written here is a note. */
   onHasNotes?(has: boolean): void;
   allowNotes: boolean;
@@ -76,7 +80,7 @@ interface Props {
   onProblem(message: string): void;
 }
 
-export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
+export function Editor({ slug, scope, initial, hideNotes, onShowNotes, onHasNotes, allowNotes, invitation, onState, onSaved, onRemoved, onProblem }: Props) {
   const { offline, savers, relation, refresh } = useList();
   const [blocks, setBlocks] = useState<Block[]>(() => initial.map(({ id, kind, title, body, image }) => ({ id, kind, title, body, image })));
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -252,6 +256,8 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
   // With the notes put out of sight, the editor works as if they weren't
   // there: moving and removing go by the gifts that can be seen.
   const unseen = (b: Block | undefined) => Boolean(hideNotes) && b?.kind === "note";
+  // One that is being written stays in view until its writer moves on.
+  const hiddenNote = (b: Block) => unseen(b) && activeId !== b.id;
   const seenFrom = (index: number, by: 1 | -1): number => {
     let at = index + by;
     while (unseen(blocks[at])) at += by;
@@ -426,29 +432,31 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
         }}
       />
       {blocks.map((b, index) => (
-        <Row
-          key={b.id}
-          block={b}
-          canMoveUp={canMove(index, -1)}
-          canMoveDown={canMove(index, 1)}
-          active={activeId === b.id}
-          draft={index === blocks.length - 1 && isBlank(b)}
-          hidden={Boolean(hideNotes) && b.kind === "note" && activeId !== b.id}
-          busyPicture={busyPicture === b.id}
-          allowNotes={allowNotes && !hideNotes}
-          invitation={invitation}
-          onActive={() => setActiveId(b.id)}
-          onChange={(patch) => change(b.id, patch)}
-          onKeys={(field) => keys(b, index, field)}
-          onPaste={pastePicture(b)}
-          onInsertAbove={() => insertAt(index)}
-          onInsertBelow={() => continueBelow(index)}
-          onRefocus={() => focus(b.id, b.kind === "gift" ? "title" : "body")}
-          onMove={(by) => move(index, by)}
-          onRemove={() => remove(index)}
-          onSwitchKind={() => switchKind(b)}
-          onChoosePicture={() => choosePicture(b.id)}
-        />
+        <Fragment key={b.id}>
+          <HiddenNotes count={runFrom(blocks, index, hiddenNote)} onShow={() => onShowNotes?.()} />
+          <Row
+            block={b}
+            canMoveUp={canMove(index, -1)}
+            canMoveDown={canMove(index, 1)}
+            active={activeId === b.id}
+            draft={index === blocks.length - 1 && isBlank(b)}
+            hidden={hiddenNote(b)}
+            busyPicture={busyPicture === b.id}
+            allowNotes={allowNotes && !hideNotes}
+            invitation={invitation}
+            onActive={() => setActiveId(b.id)}
+            onChange={(patch) => change(b.id, patch)}
+            onKeys={(field) => keys(b, index, field)}
+            onPaste={pastePicture(b)}
+            onInsertAbove={() => insertAt(index)}
+            onInsertBelow={() => continueBelow(index)}
+            onRefocus={() => focus(b.id, b.kind === "gift" ? "title" : "body")}
+            onMove={(by) => move(index, by)}
+            onRemove={() => remove(index)}
+            onSwitchKind={() => switchKind(b)}
+            onChoosePicture={() => choosePicture(b.id)}
+          />
+        </Fragment>
       ))}
     </div>
   );

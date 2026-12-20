@@ -143,6 +143,8 @@ export interface LinkPreviewsTable {
   title: string | null;
   site: string | null;
   image: string | null;
+  /** How many times running the page has given no title. */
+  tries: number;
   fetched_at: number;
 }
 
