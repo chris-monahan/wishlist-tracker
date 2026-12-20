@@ -51,6 +51,14 @@ main { flex: 1; }
 .head h1, .title-field { margin: 0; font-size: calc(clamp(28px, 4.4vw, 38px) * var(--type)); font-weight: 400; letter-spacing: -0.01em; line-height: 1.15; overflow-wrap: anywhere; }
 .title-field { display: block; width: min(760px, 100%); margin-inline: auto; padding: 0; border: 0; background: none; outline: 0; resize: none; overflow: hidden; text-align: center; font-family: inherit; }
 .head-rule { width: min(480px, 100%); height: 1px; background: var(--ink); margin: 22px auto 0; }
+/* At Christmas the line is broken by a sprig of holly. It takes up no more room than the plain line does. */
+.head-rule.is-decked { display: flex; align-items: center; gap: 10px; background: none; }
+.head-rule.is-decked span { flex: 1; height: 1px; background: var(--ink); }
+.head-rule.is-decked svg { flex: none; margin-block: -10.5px; overflow: visible; }
+/* …and each list is closed with a small star. */
+.flourish { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 34px; }
+.flourish span { width: 44px; height: 1px; background: var(--rule); }
+.flourish svg { flex: none; }
 .byline { margin: 14px auto 0; max-width: 480px; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .byline + .byline { margin-top: 4px; }
 .head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: calc(13px * var(--type))/1.2 var(--sans); color: var(--mute); }
@@ -116,6 +124,16 @@ main { flex: 1; }
    against the edge with the others, so the words go to its left. */
 .mine { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 8px; max-width: 100%; }
 .mine .textbtn { white-space: nowrap; }
+/* At Christmas, a few stars come and go around your name when you say you are getting something. */
+.mine { position: relative; }
+.cheer { position: absolute; right: -15px; top: 50%; margin-top: -26px; overflow: visible; pointer-events: none; }
+.cheer path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cheer 0.75s ease-out both; }
+@keyframes cheer {
+  0% { opacity: 0; transform: scale(0) rotate(-30deg); }
+  35% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  100% { opacity: 0; transform: scale(0.6) rotate(25deg) translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) { .cheer { display: none; } }
 /* Stands in for the names that are folded away on a gift many people are getting. */
 .tag.more { border: 1px solid var(--chip-line); background: none; padding: 6px 11px; font-weight: 500; color: var(--mute); cursor: pointer; }
 .tag.more:hover { border-color: var(--ink); color: var(--ink); }

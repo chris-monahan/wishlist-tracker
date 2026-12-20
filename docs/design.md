@@ -393,6 +393,14 @@ without the list ceasing to look like a document.
 like one. The same app holds birthday lists, and should not look out of
 place in June.
 
+At Christmas a list is decorated, lightly: a sprig of holly in the line
+under its title, a small star to close it, and a few stars around your name
+at the moment you say you are getting something. The decorations are drawn,
+never emoji; they sit at the edges of a list and never among its gifts; and
+no wording changes with them. They go up on the first of December and come
+down on the 28th, on every list, so that for the rest of the year nothing
+is left hanging.
+
 **Rich links, on other people's terms.** Link cards and pictures drawn from
 shops' pages make a list more useful and better looking, but depend on what
 those pages offer. A gift has to look right when a link yields nothing but

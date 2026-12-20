@@ -8,12 +8,15 @@ import { call } from "./call";
 import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
 import { Entry } from "./Entry";
+import { Flourish, HollyRule } from "./Festive";
 import { rememberPreviews } from "./Links";
 
 interface Props {
   initial: ListView;
   /** The size of type this reader chose before. */
   textSize?: TextSize;
+  /** The Christmas decorations are up. */
+  festive?: boolean;
   /** Nothing leaves the page: used to show the list off with made-up content. */
   offline?: boolean;
   /** Made-up secret chats to go with made-up content. */
@@ -26,7 +29,7 @@ type Show = "all" | "gifts";
 const SHOW_KEY = "wishlist.show";
 
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
-export function ListDocument({ initial, textSize = "regular", offline = false, sampleChats = NO_CHATS }: Props) {
+export function ListDocument({ initial, textSize = "regular", festive = false, offline = false, sampleChats = NO_CHATS }: Props) {
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
@@ -211,13 +214,14 @@ export function ListDocument({ initial, textSize = "regular", offline = false, s
       live: !offline && viewer != null,
       offline,
       textSize: size,
+      festive,
       actions,
       chat: { open: openChat, toggle: toggleChat, close: closeChat, atSide: chatAtSide, setAtSide: setChatAtSide, unsent, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
       refresh,
       savers,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, size, toggleChat, unsent, view.entries, view.ideas, viewer],
+    [actions, author, chatAtSide, closeChat, festive, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, size, toggleChat, unsent, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */
@@ -258,7 +262,7 @@ export function ListDocument({ initial, textSize = "regular", offline = false, s
       <div className={offline ? "list-page is-sample" : "list-page"} data-text={size}>
       <header className="head">
         {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onState={onTitleState} onProblem={onProblem} /> : <h1>{list.title}</h1>}
-        <div className="head-rule" />
+        {festive ? <HollyRule /> : <div className="head-rule" />}
         {relation.role === "recipient" && <p className="byline">This list is for you, so you won’t be shown who is getting what.</p>}
         {relation.role === "keeper" && <p className="byline">You’re keeping this list for someone else, so you can see who is getting what. So can everyone else who has joined.</p>}
         {relation.role === "giver" &&
@@ -340,6 +344,7 @@ export function ListDocument({ initial, textSize = "regular", offline = false, s
             {view.entries.length === 0 && <p className="empty">Nothing on the list yet.</p>}
           </>
         )}
+        {festive && <Flourish />}
       </section>
 
       {relation.seesClaims && (relation.canSuggest || othersIdeas.length > 0) && (

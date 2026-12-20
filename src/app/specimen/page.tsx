@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ListDocument } from "@/components/list/ListDocument";
 import { asDataUri, COFFEE_SVG, LAMP_SVG } from "@/lib/samples";
+import { decorationsAreUp } from "@/lib/season";
 import { extractLinks, hostOf } from "@/lib/text";
 import type { ChatMessage, EntryView, LinkPreview, ListView, Person, Relation, Role } from "@/lib/types";
 
@@ -192,14 +193,21 @@ const VIEWS: { label: string; view: ListView }[] = [
   },
 ];
 
-export default function SpecimenPage() {
+/**
+ * The Christmas decorations follow the calendar here as they do on a real
+ * list. `?season=christmas` puts them up and `?season=none` takes them down,
+ * so that either can be worked on at any time of year.
+ */
+export default async function SpecimenPage({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
+  const { season } = await searchParams;
+  const festive = season === "christmas" || (season !== "none" && decorationsAreUp());
   return (
     <main>
       {VIEWS.map(({ label, view }) => (
         <div key={view.list.id}>
           <p className="spec-label">{label}</p>
-          <ListDocument initial={view} offline sampleChats={chats(view.list.id)} />
+          <ListDocument initial={view} festive={festive} offline sampleChats={chats(view.list.id)} />
         </div>
       ))}
     </main>

@@ -5,6 +5,7 @@ import { extractLinks, readable } from "@/lib/text";
 import type { EntryView } from "@/lib/types";
 import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
+import { Cheer } from "./Festive";
 import { LinkCards, Prose, usePreviews } from "./Links";
 
 /** How many names are shown on a gift before the rest are folded into "+N more". */
@@ -12,8 +13,10 @@ const NAMES_SHOWN = 3;
 
 /** The right-hand column of a gift: who is getting it, and the way to say that you are. */
 export function GettingAside({ entry }: { entry: EntryView | undefined }) {
-  const { relation, actions } = useList();
+  const { relation, actions, festive } = useList();
   const [showAll, setShowAll] = useState(false);
+  // Set by saying "I'm getting this" here, so the moment is marked once and not on every visit.
+  const [justSaid, setJustSaid] = useState(false);
   if (!relation.seesClaims || !entry || entry.kind !== "gift") return <div className="entry-aside" />;
   const people = entry.getting ?? [];
   // A long run of names is cut short so a popular gift stays compact. It is
@@ -30,6 +33,7 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
           // The way to change your mind stays beside your own name, however many others are listed.
           <span key={person.id} className="mine">
             <span className="tag me">You</span>
+            {festive && justSaid && <Cheer onDone={() => setJustSaid(false)} />}
             <button type="button" className="textbtn reveal" onClick={() => actions.unclaim(entry.id)}>
               Not any more
             </button>
@@ -51,7 +55,14 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
         </button>
       )}
       {!entry.mine && relation.canClaim && !entry.removed && (
-        <button type="button" className="btn pine reveal" onClick={() => actions.claim(entry.id)}>
+        <button
+          type="button"
+          className="btn pine reveal"
+          onClick={() => {
+            setJustSaid(true);
+            actions.claim(entry.id);
+          }}
+        >
           {people.length > 0 ? "I’m getting this too" : "I’m getting this"}
         </button>
       )}

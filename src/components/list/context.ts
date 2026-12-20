@@ -50,6 +50,8 @@ export interface ListContextValue {
   live: boolean;
   /** Nothing leaves the page: the list is being shown off with made-up content. */
   offline: boolean;
+  /** The Christmas decorations are up. */
+  festive: boolean;
   /** The size of type the reader has chosen. A box that fits its words has to fit them again when this changes. */
   textSize: TextSize;
   actions: GiverActions;

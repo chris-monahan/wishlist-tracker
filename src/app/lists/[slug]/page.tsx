@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ListDocument } from "@/components/list/ListDocument";
 import { SiteStrip } from "@/components/SiteStrip";
+import { decorationsAreUp } from "@/lib/season";
 import { asTextSize, TEXT_SIZE_COOKIE } from "@/lib/textSize";
 import { recordVisit } from "@/server/chat";
 import { getDb } from "@/server/db";
@@ -28,7 +29,7 @@ export default async function ListPage({ params }: Props) {
   return (
     <main>
       <SiteStrip user={user} signInTo={`/lists/${slug}`} />
-      <ListDocument key={user?.id ?? "visitor"} initial={view} textSize={asTextSize((await cookies()).get(TEXT_SIZE_COOKIE)?.value)} />
+      <ListDocument key={user?.id ?? "visitor"} initial={view} textSize={asTextSize((await cookies()).get(TEXT_SIZE_COOKIE)?.value)} festive={decorationsAreUp()} />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { decorationsAreUp } from "@/lib/season";
 import { asTextSize } from "@/lib/textSize";
 import { defaultListTitle, extractLinks, hostOf, initials, pathOf, slugify } from "@/lib/text";
 
@@ -32,6 +33,32 @@ describe("an address shown in place of a title", () => {
   it("reads as it was written, not as it is sent", () => {
     expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
     expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
+  });
+});
+
+describe("the Christmas decorations", () => {
+  const at = (when: string) => decorationsAreUp(new Date(when));
+
+  it("go up on the first of December", () => {
+    expect(at("2026-11-30T23:59:00Z")).toBe(false);
+    expect(at("2026-12-01T00:00:00Z")).toBe(true);
+    expect(at("2026-12-20T12:00:00Z")).toBe(true);
+  });
+
+  it("are still up on the 27th, and come down on the 28th", () => {
+    expect(at("2026-12-27T23:59:00Z")).toBe(true);
+    expect(at("2026-12-28T00:00:00Z")).toBe(false);
+    expect(at("2026-12-31T12:00:00Z")).toBe(false);
+  });
+
+  it("are down for the rest of the year", () => {
+    expect(at("2027-01-01T00:00:00Z")).toBe(false);
+    expect(at("2027-06-15T12:00:00Z")).toBe(false);
+  });
+
+  it("go by the day in Britain, wherever the server is", () => {
+    // Still the 27th in New York, already the 28th in London.
+    expect(at("2026-12-27T23:30:00-05:00")).toBe(false);
   });
 });
 
