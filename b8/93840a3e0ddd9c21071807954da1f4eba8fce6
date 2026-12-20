@@ -1,0 +1,46 @@
+tests/upkeep.test.ts
+  s_10e0d1aab9512c::t_03b840fb7e6e81 2,4-6
+  s_10e0d1aab9512c::t_aedea437266a0b 33-34,37
+  s_10e0d1aab9512c::t_f95039df4d98d3 1,3,7-32,35-36,38-101
+.env.example
+  s_10e0d1aab9512c::t_03b840fb7e6e81 28-33
+src/server/claims.ts
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 87
+  s_10e0d1aab9512c::t_d2e79a54fca900 92-93
+vercel.json
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 1-4
+src/server/upkeep.ts
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 1-3,6-7,9-47
+  s_10e0d1aab9512c::t_03b840fb7e6e81 4-5,8
+docs/design.md
+  s_10e0d1aab9512c::t_03b840fb7e6e81 202-206
+tests/ideas.test.ts
+  s_10e0d1aab9512c::t_f95039df4d98d3 42,50-52,55,59,62-63,79,81-82
+README.md
+  s_10e0d1aab9512c::t_03b840fb7e6e81 61-62,72-74,79-89,97
+src/app/api/janitor/route.ts
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 1-6
+src/server/lists.ts
+  s_10e0d1aab9512c::t_d2e79a54fca900 326-327,429-434
+src/server/http.ts
+  s_10e0d1aab9512c::t_a8ef6bc2ebc749 5,46-60
+  s_10e0d1aab9512c::t_5e6ecde63f25b6 61-64
+tests/rules.test.ts
+  s_10e0d1aab9512c::t_662503b154db8f 241,246-247,249-250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b893840a3e0ddd9c21071807954da1f4eba8fce6",
+  "prompts": {},
+  "sessions": {
+    "s_10e0d1aab9512c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0d84a4d-a3a5-4a91-b406-0efd773361e7",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Christopher Monahan <17766780+chris-monahan@users.noreply.github.com>"
+    }
+  }
+}
