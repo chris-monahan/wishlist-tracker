@@ -60,7 +60,9 @@ function Chat({ entry }: { entry: EntryView }) {
   const url = `/api/entries/${entry.id}/chat`;
 
   // Fetched again whenever the list's regular look at the server shows something has changed here.
-  const stamp = `${entry.chat?.said}:${entry.chat?.newest}:${entry.getting?.length}:${entry.mine}`;
+  // Who is getting it goes in by name, not by number: one person letting go
+  // as another steps in leaves the number as it was.
+  const stamp = `${entry.chat?.said}:${entry.chat?.newest}:${entry.getting?.map((p) => p.id).join(",")}`;
   useEffect(() => {
     if (offline) return;
     let stale = false;
@@ -120,12 +122,15 @@ function Chat({ entry }: { entry: EntryView }) {
   };
 
   const takeBack = async (id: string) => {
+    const taken = messages?.find((m) => m.id === id);
     setMessages((all) => (all ?? []).filter((m) => m.id !== id));
     if (offline) return;
     try {
       await call("DELETE", `/api/messages/${id}`);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "That couldn’t be deleted.");
+      // It is still there, so it goes back where it was.
+      if (taken) setMessages((all) => (!all || all.some((m) => m.id === id) ? all : [...all, taken].sort((a, b) => a.at - b.at)));
     }
     void refresh();
   };
