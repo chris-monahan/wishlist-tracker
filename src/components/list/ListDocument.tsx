@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { TEXT_SIZE_COOKIE, TEXT_SIZES, type TextSize } from "@/lib/textSize";
 import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
 import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
@@ -11,6 +12,8 @@ import { rememberPreviews } from "./Links";
 
 interface Props {
   initial: ListView;
+  /** The size of type this reader chose before. */
+  textSize?: TextSize;
   /** Nothing leaves the page: used to show the list off with made-up content. */
   offline?: boolean;
   /** Made-up secret chats to go with made-up content. */
@@ -23,7 +26,7 @@ type Show = "all" | "gifts";
 const SHOW_KEY = "wishlist.show";
 
 /** A whole list as one viewer sees it: written in place by its author, read by everyone else. */
-export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS }: Props) {
+export function ListDocument({ initial, textSize = "regular", offline = false, sampleChats = NO_CHATS }: Props) {
   const [view, setView] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState<Record<string, SaveState>>({});
@@ -50,6 +53,12 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   const choose = (next: Show) => {
     setShow(next);
     if (!offline) window.localStorage.setItem(SHOW_KEY, next);
+  };
+  // How large the words are. Remembered in this browser, for every list.
+  const [size, setSize] = useState(textSize);
+  const resize = (next: TextSize) => {
+    setSize(next);
+    if (!offline) document.cookie = `${TEXT_SIZE_COOKIE}=${next}; path=/; max-age=${365 * 24 * 60 * 60}; samesite=lax`;
   };
   const [undo, setUndo] = useState<{ text: string; undo(): void } | null>(null);
   const { list, relation, viewer } = view;
@@ -201,13 +210,14 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       forSelf: list.forSelf,
       live: !offline && viewer != null,
       offline,
+      textSize: size,
       actions,
       chat: { open: openChat, toggle: toggleChat, close: closeChat, atSide: chatAtSide, setAtSide: setChatAtSide, unsent, focus: focusChat, since, readUpTo, markRead, samples: sampleChats },
       refresh,
       savers,
       status: new Map([...view.entries, ...view.ideas].map((e) => [e.id, e])),
     }),
-    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, toggleChat, unsent, view.entries, view.ideas, viewer],
+    [actions, author, chatAtSide, closeChat, focusChat, list.forSelf, markRead, offline, openChat, readUpTo, refresh, relation, sampleChats, savers, since, size, toggleChat, unsent, view.entries, view.ideas, viewer],
   );
 
   /* ---------- the parts of the page ---------- */
@@ -245,7 +255,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
   return (
     <ListContext.Provider value={context}>
       {/* A column the height of the page, so that the last part of it can run on to the bottom. */}
-      <div className={offline ? "list-page is-sample" : "list-page"}>
+      <div className={offline ? "list-page is-sample" : "list-page"} data-text={size}>
       <header className="head">
         {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onState={onTitleState} onProblem={onProblem} /> : <h1>{list.title}</h1>}
         <div className="head-rule" />
@@ -286,16 +296,25 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
             </>
           )}
         </div>
-        {hasNotes && (
-          <div className="switch" role="group" aria-label="What to show">
-            <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>
-              Gifts and notes
-            </button>
-            <button type="button" aria-pressed={show === "gifts"} onClick={() => choose("gifts")}>
-              Just the gifts
-            </button>
+        <div className="view">
+          {hasNotes && (
+            <div className="switch" role="group" aria-label="What to show">
+              <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>
+                Gifts and notes
+              </button>
+              <button type="button" aria-pressed={show === "gifts"} onClick={() => choose("gifts")}>
+                Just the gifts
+              </button>
+            </div>
+          )}
+          <div className="switch sizes" role="group" aria-label="Text size">
+            {TEXT_SIZES.map((s) => (
+              <button key={s} type="button" className={s} aria-pressed={size === s} aria-label={`${s[0].toUpperCase()}${s.slice(1)} text`} title={`${s[0].toUpperCase()}${s.slice(1)} text`} onClick={() => resize(s)}>
+                A
+              </button>
+            ))}
           </div>
-        )}
+        </div>
       </header>
 
       <section className={viewer ? "doc is-live" : "doc"} aria-label={list.title}>

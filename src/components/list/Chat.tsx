@@ -51,7 +51,7 @@ export function ChatPanel({ entry }: { entry: EntryView | undefined }) {
 }
 
 function Chat({ entry }: { entry: EntryView }) {
-  const { offline, author, forSelf, chat, refresh } = useList();
+  const { offline, author, forSelf, chat, refresh, textSize } = useList();
   const [messages, setMessages] = useState<ChatMessage[] | null>(offline ? (chat.samples[entry.id] ?? []) : null);
   const [draft, setDraft] = useState(() => chat.unsent.get(entry.id) ?? "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -99,7 +99,7 @@ function Chat({ entry }: { entry: EntryView }) {
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
-  }, [draft, entry.id, unsent]);
+  }, [draft, entry.id, unsent, textSize]);
 
   const send = async () => {
     const body = draft.trim();

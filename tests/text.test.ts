@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { asTextSize } from "@/lib/textSize";
 import { defaultListTitle, extractLinks, hostOf, initials, pathOf, slugify } from "@/lib/text";
 
 describe("links in free text", () => {
@@ -31,6 +32,18 @@ describe("an address shown in place of a title", () => {
   it("reads as it was written, not as it is sent", () => {
     expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
     expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
+  });
+});
+
+describe("a reader's choice of text size", () => {
+  it("is taken as it was kept", () => {
+    expect(asTextSize("small")).toBe("small");
+    expect(asTextSize("large")).toBe("large");
+  });
+
+  it("is regular when nothing was chosen, or what was kept makes no sense", () => {
+    expect(asTextSize(undefined)).toBe("regular");
+    expect(asTextSize("enormous")).toBe("regular");
   });
 });
 

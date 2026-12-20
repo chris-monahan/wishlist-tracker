@@ -80,6 +80,13 @@ paragraphs.
 Because notes are the author's commentary and gifts are the substance,
 anyone looking at a list can choose to see just the gifts.
 
+Anyone can also choose how large a list's words are set: small, regular or
+large. Some people want more of a list on the screen and some want it
+easier to read, and neither should have to put up with the other's
+choice. It is each reader's own, kept in their browser and applied to
+every list they open. It changes the list itself; the head of the page,
+where the choice is made, stays as it is.
+
 ### Writing and editing
 
 The author edits a list in place. There is no separate editing mode.

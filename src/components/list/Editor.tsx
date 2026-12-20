@@ -33,13 +33,14 @@ function withDraft(blocks: Block[]): Block[] {
 /** A text box that grows with what is typed in it and has no visible edges. */
 function Text({ value, className, ...rest }: { value: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const { textSize } = useList();
   const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, []);
-  useLayoutEffect(fit, [fit, value]);
+  useLayoutEffect(fit, [fit, value, textSize]);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
