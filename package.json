@@ -8,7 +8,9 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "check:db": "tsx scripts/check-db.ts",
+    "test:mysql": "vitest run --config vitest.mysql.config.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

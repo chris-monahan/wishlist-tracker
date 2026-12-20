@@ -51,9 +51,10 @@ quickest way to check a design change against all the cases at once.
 All settings are environment variables, described in
 [.env.example](.env.example). For local use put them in `.env.local`.
 
-- **Database.** With `DATABASE_URL` set to a `mysql://` address the app uses
-  MySQL. Without it, it uses a local SQLite file. The tables are created on
-  first use in either case.
+- **Database.** Told where a MySQL or MariaDB server is, the app uses it:
+  either by `MYSQL_HOST`, `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD`,
+  or by a single `DATABASE_URL`. Without either it uses a local SQLite file.
+  The tables are created on first use in every case.
 - **Email.** The only email the app sends is the link for a forgotten
   password. Set the `SMTP_*` values to send it. Without them the email is
   printed to the server's log instead, which is enough for local use.
@@ -68,16 +69,32 @@ All settings are environment variables, described in
 The app is a standard Next.js project and is meant for Vercel with a MySQL
 database:
 
-1. Create a MySQL database and set `DATABASE_URL` in the project's
-   environment variables (and `MYSQL_SSL=true` if the database requires it).
+1. Create a MySQL or MariaDB database that can be reached from outside its
+   host, and set `MYSQL_HOST`, `MYSQL_DATABASE`, `MYSQL_USER` and
+   `MYSQL_PASSWORD` in the project's environment variables, with
+   `MYSQL_SSL=true` if the server offers an encrypted connection.
+   Vercel's own addresses change, so the database has to accept connections
+   from any address.
 2. Set the `SMTP_*` values and `SITE_URL`.
 3. Set `CRON_SECRET` to a long random string, so the daily clearing-out can
    run. The schedule itself is in [vercel.json](vercel.json). Set
    `ADMIN_SECRET` to another, to be able to put things back for people.
 4. Deploy, visit the site, and make the first account.
 
-A deployment refuses to start without `DATABASE_URL`, because a file on a
-serverless host does not last.
+A deployment refuses to start without a database to go to, because a file
+on a serverless host does not last.
+
+Before deploying, the database can be tried from your own machine. Put the
+same `MYSQL_*` settings in a file called `.env.mysql.local`, which git
+ignores and the app does not read, and then:
+
+- `npm run check:db` connects and reports what it finds: whether the
+  connection can be encrypted, how long a query takes, the server's limits,
+  and what tables are there. It changes nothing.
+- `npm run test:mysql` runs the whole test suite against that database in
+  place of the one held in memory. It refuses to start unless the database
+  is empty, and empties it again when it has finished, so use it before the
+  first deployment or on a database kept for the purpose.
 
 ## Looking after it
 

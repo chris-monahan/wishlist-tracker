@@ -15,8 +15,7 @@ import {
   signIn,
   startPasswordReset,
 } from "@/server/auth";
-import { openMemory } from "@/server/db";
-import { PASSWORD, world, type World } from "./helpers";
+import { emptyDb, PASSWORD, world, type World } from "./helpers";
 
 const OTHER_PASSWORD = "a different long one";
 let w: World;
@@ -27,7 +26,7 @@ beforeEach(async () => {
 
 describe("setting up", () => {
   it("is needed once, makes the first person the one who looks after the join link", async () => {
-    const { db } = await openMemory();
+    const { db } = await emptyDb();
     expect(await needsSetup(db)).toBe(true);
     const first = await setUp(db, { name: "  Ada   Lovelace ", email: " Ada@Example.Test ", password: PASSWORD });
     expect(first).toMatchObject({ name: "Ada Lovelace", email: "ada@example.test", isAdmin: true });
@@ -36,7 +35,7 @@ describe("setting up", () => {
   });
 
   it("turns down a weak password or a bad email address", async () => {
-    const { db } = await openMemory();
+    const { db } = await emptyDb();
     await expect(setUp(db, { name: "Ada", email: "ada@example.test", password: "short" })).rejects.toMatchObject({ status: 400 });
     await expect(setUp(db, { name: "Ada", email: "not an address", password: PASSWORD })).rejects.toMatchObject({ status: 400 });
     expect(await needsSetup(db)).toBe(true);
