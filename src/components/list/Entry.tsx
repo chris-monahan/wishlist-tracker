@@ -29,7 +29,7 @@ export function GettingAside({ entry }: { entry: EntryView | undefined }) {
       ) : (
         relation.canClaim &&
         !entry.removed && (
-          <button type="button" className="btn berry reveal" onClick={() => actions.claim(entry.id)}>
+          <button type="button" className="btn pine reveal" onClick={() => actions.claim(entry.id)}>
             {people.length > 0 ? "I’m getting this too" : "I’m getting this"}
           </button>
         )

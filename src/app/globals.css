@@ -29,6 +29,8 @@ main { flex: 1; }
 /* ---- small shared pieces ---- */
 .btn { display: inline-block; border: 0; border-radius: 4px; padding: 9px 16px; font: 600 13.5px/1 var(--sans); background: var(--ink); color: var(--paper); text-decoration: none; }
 .btn.berry { background: var(--berry); color: #fff; }
+/* The green that marks who is getting a gift is also the colour of the button for saying that you are. */
+.btn.pine { background: var(--pine); color: #fff; }
 .btn:hover { filter: brightness(1.12); }
 .btn:disabled { opacity: 0.55; cursor: default; filter: none; }
 .textbtn { border: 0; background: none; padding: 4px 0; font: 500 13px/1.2 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
@@ -279,7 +281,7 @@ textarea.note-text { white-space: pre-wrap; }
   .entry-body { flex-wrap: wrap; }
   .entry-text { flex-basis: 100%; max-width: none; }
   .entry-pic { width: min(280px, 100%); }
-  .entry-aside { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 16px; padding-top: 0; }
+  .entry-aside { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 0; }
   .entry-aside:empty { display: none; }
   .entry { padding: 22px 0; }
   .entry::before { inset: 6px -12px; }
