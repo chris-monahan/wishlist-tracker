@@ -220,7 +220,9 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
   const entries: EntryView[] = [];
   const ideas: EntryView[] = [];
   let removedCount = 0;
+  let savedAt = 0;
   for (const row of rows) {
+    if (relation.canEdit && !row.suggestion) savedAt = Math.max(savedAt, Number(row.content_at));
     let people = getters.get(row.id) ?? [];
     // Taking your own idea off a list takes you off it as well, so nobody is
     // told you are still getting it.
@@ -274,6 +276,7 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
     ideas,
     lastVisit: relation.seesClaims && viewer ? await lastVisit(db, list.id, viewer.id) : 0,
     removedCount,
+    ...(savedAt ? { savedAt } : {}),
   };
 }
 

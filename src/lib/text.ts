@@ -78,6 +78,18 @@ export function pathOf(url: string): string {
   }
 }
 
+/**
+ * When something was saved, as someone would say it a moment or a week
+ * later: the time if it was today, and the day if it was not.
+ */
+export function savedWhen(at: number, now: number = Date.now()): string {
+  const then = new Date(at);
+  const today = new Date(now);
+  if (then.toDateString() === today.toDateString()) return `at ${then.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  const sameYear = then.getFullYear() === today.getFullYear();
+  return `on ${then.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) })}`;
+}
+
 export function slugify(text: string): string {
   return text
     .normalize("NFKD")

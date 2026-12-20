@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runFrom } from "@/lib/runs";
 import { decorationsAreUp } from "@/lib/season";
 import { asTextSize } from "@/lib/textSize";
-import { defaultListTitle, extractLinks, hostOf, initials, pathOf, slugify } from "@/lib/text";
+import { defaultListTitle, extractLinks, hostOf, initials, pathOf, savedWhen, slugify } from "@/lib/text";
 
 describe("links in free text", () => {
   it("are found in order, without the punctuation around them", () => {
@@ -34,6 +34,20 @@ describe("an address shown in place of a title", () => {
   it("reads as it was written, not as it is sent", () => {
     expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
     expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
+  });
+});
+
+describe("saying when a list was last saved", () => {
+  const now = new Date(2026, 11, 20, 18, 45).getTime();
+
+  it("gives the time if it was today", () => {
+    expect(savedWhen(new Date(2026, 11, 20, 18, 42).getTime(), now)).toBe("at 18:42");
+    expect(savedWhen(new Date(2026, 11, 20, 0, 5).getTime(), now)).toBe("at 00:05");
+  });
+
+  it("gives the day if it was not", () => {
+    expect(savedWhen(new Date(2026, 11, 19, 23, 59).getTime(), now)).toBe("on 19 Dec");
+    expect(savedWhen(new Date(2025, 11, 20, 18, 42).getTime(), now)).toBe("on 20 Dec 2025");
   });
 });
 

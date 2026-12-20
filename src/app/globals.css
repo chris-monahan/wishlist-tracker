@@ -62,7 +62,6 @@ main { flex: 1; }
 .byline { margin: 14px auto 0; max-width: 480px; font: calc(13px * var(--type))/1.5 var(--sans); color: var(--mute); }
 .byline + .byline { margin-top: 4px; }
 .head-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 10px; font: calc(13px * var(--type))/1.2 var(--sans); color: var(--mute); }
-.head-actions .state { padding: 4px 0; }
 
 .view { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 34px; margin-top: 20px; }
 /* Hides the notes between the gifts. Only there when the list has notes. */
@@ -259,6 +258,19 @@ textarea.note-text { white-space: pre-wrap; }
 
 .flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 calc(13.5px * var(--type))/1.35 var(--sans); box-shadow: 0 6px 24px rgb(37 34 28 / 0.25); }
 
+/* Whether what has been written is saved, and when it last was. In a corner of the screen, so its words can change without moving the page. */
+.save-badge { position: fixed; right: 18px; bottom: 18px; z-index: 15; display: grid; gap: 4px; min-width: 176px; padding: 10px 14px 10px 30px; border: 1px solid var(--chip-line); border-radius: 10px; background: var(--chip); box-shadow: 0 8px 22px -14px rgb(37 34 28 / 0.4); font: 500 12.5px/1.2 var(--sans); color: var(--text); }
+.save-badge::before { content: ""; position: absolute; left: 13px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--pine); }
+.save-badge.is-saving::before { background: var(--rule); animation: saving 1s ease-in-out infinite alternate; }
+.save-badge.is-failed { border-color: var(--berry); color: var(--berry); }
+.save-badge.is-failed::before { background: var(--berry); }
+.save-when { font-weight: 400; font-size: 11.5px; color: var(--mute); }
+@keyframes saving { from { opacity: 0.35; } to { opacity: 1; } }
+/* The chat at the side stops short of it. */
+.list-page:has(~ .save-badge) .chat.is-side { max-height: calc(100vh - 176px); }
+/* On the page of samples there are several lists, so each keeps its own beneath it. */
+.list-page.is-sample ~ .save-badge { position: static; width: max-content; margin: 14px auto 0; box-shadow: none; }
+
 .cta { position: sticky; bottom: 0; text-align: center; padding: 22px 20px 26px; background: var(--paper); border-top: 1px solid var(--ink); }
 .cta p { margin: 0 0 12px; font-size: calc(16px * var(--type)); }
 
@@ -364,6 +376,13 @@ textarea.note-text { white-space: pre-wrap; }
   .head { padding-top: 22px; }
   .doc { --gut: 0px; padding-inline: 18px; }
   .notes-hidden { width: 100%; }
+  /* On a phone the save badge is one short line: when it was last saved, or that it is saving. It
+     makes way for a message across the bottom of the screen. */
+  .save-badge { right: 12px; bottom: 12px; min-width: 0; padding: 7px 12px 7px 26px; border-radius: 999px; font-size: 11.5px; }
+  .save-badge::before { left: 11px; top: 10px; width: 7px; height: 7px; }
+  .save-badge.is-saved .save-state:has(+ .save-when), .save-badge:not(.is-saved) .save-when { display: none; }
+  .save-when { color: var(--text); }
+  .save-badge:has(+ .flash) { display: none; }
   /* On a phone an entry is a single column of its parts, except for the last row, which the chat's
      mark (on the left) shares with the names and the button (on the right). For that the text
      column's box is dissolved, so the mark inside it can be placed beside what follows it. */

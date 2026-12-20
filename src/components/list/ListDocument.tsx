@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from "react";
 import { runFrom } from "@/lib/runs";
+import { savedWhen } from "@/lib/text";
 import { TEXT_SIZE_COOKIE, TEXT_SIZES, type TextSize } from "@/lib/textSize";
 import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
@@ -239,7 +240,17 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
   const othersIdeas = view.ideas.filter((e) => e.suggestedBy?.id !== viewer?.id || e.removed);
 
   const onProblem = useCallback((message: string) => setProblem(message), []);
-  const onState = useCallback((part: string, s: SaveState) => setSaving((all) => (all[part] === s ? all : { ...all, [part]: s })), []);
+  // When everything on the page was last safely saved: by this visit's own saves once there are
+  // any, and before that by what the server knows of the list's own words.
+  const [savedAt, setSavedAt] = useState<number | null>(initial.savedAt ?? null);
+  const parts = useRef<Record<string, SaveState>>({});
+  const onState = useCallback((part: string, s: SaveState) => {
+    const was = parts.current[part];
+    if (was === s) return;
+    parts.current = { ...parts.current, [part]: s };
+    setSaving(parts.current);
+    if (s === "saved" && was) setSavedAt(Date.now());
+  }, []);
   const onListState = useCallback((s: SaveState) => onState("list", s), [onState]);
   const onIdeasState = useCallback((s: SaveState) => onState("ideas", s), [onState]);
   const onTitleState = useCallback((s: SaveState) => onState("title", s), [onState]);
@@ -262,6 +273,8 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
   const onRemoved = useCallback((what: { text: string; undo(): void }) => setUndo(what), []);
   const states = Object.values(saving);
   const saveState: SaveState = states.includes("failed") ? "failed" : states.includes("saving") ? "saving" : "saved";
+  // Always there for a list's writer. Someone adding ideas of their own sees it once they have written something.
+  const badge = relation.canEdit || saveState !== "saved" || savedAt != null;
 
   return (
     <ListContext.Provider value={context}>
@@ -284,14 +297,7 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
           ))}
         {relation.role === "visitor" && <p className="byline">A list by {author}.</p>}
         <div className="head-actions">
-          {relation.canEdit && (
-            <>
-              <span className="state" role="status">
-                {saveState === "saving" ? "Saving…" : saveState === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}
-              </span>
-              <CopyAddress path={`/lists/${list.slug}`} />
-            </>
-          )}
+          {relation.canEdit && <CopyAddress path={`/lists/${list.slug}`} />}
           {/* A plain link, so the browser saves the file rather than opening a page. */}
           <a className="textbtn" href={offline ? "#" : pdfUrl} onClick={savePdf} title="The gifts and notes on this list, as a file to keep or print.">
             Save as PDF
@@ -392,6 +398,7 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
 
       </div>
 
+      <SaveBadge shown={badge} state={saveState} savedAt={savedAt} />
       {problem ? (
         <p className="flash" role="alert">
           {problem}
@@ -417,6 +424,27 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
 }
 
 /** The list's title, typed straight into the heading. */
+/**
+ * Whether what has been written is safely saved, and when it last was. It
+ * floats in a corner of the screen, out of the way of the page, so that its
+ * words can change as often as they need to without moving anything.
+ */
+function SaveBadge({ shown, state, savedAt }: { shown: boolean; state: SaveState; savedAt: number | null }) {
+  // The hour depends on where the reader is, which only their browser knows.
+  const inBrowser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  if (!shown) return null;
+  return (
+    <div className={`save-badge is-${state}`} role="status">
+      <span className="save-state">{state === "saving" ? "Saving…" : state === "failed" ? "Not saved yet. Trying again…" : "Everything is saved"}</span>
+      {inBrowser && savedAt != null && <span className="save-when">Last saved {savedWhen(savedAt)}</span>}
+    </div>
+  );
+}
+
 function TitleField({ title, url, offline, onState, onProblem }: { title: string; url: string; offline: boolean; onState(state: SaveState): void; onProblem(message: string): void }) {
   const { savers } = useList();
   const [value, setValue] = useState(title);

@@ -20,6 +20,27 @@ afterEach(() => {
 const ideasSeenBy = async (who: World["ben"]) => (await buildView(w.db, adas, person(who)))!.ideas;
 const rowsOf = async (table: "entries" | "claims" | "messages") => (await w.db.selectFrom(table).selectAll().execute()).length;
 
+describe("when a list was last saved", () => {
+  const savedAtFor = async (who: World["ben"]) => (await buildView(w.db, adas, person(who)))!.savedAt;
+
+  it("is told to its writer, and to nobody else", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 11, 1, 9, 0, 0));
+    await saveEntries(w.db, adas, w.ada.id, "list", [gift("Socks")]);
+    expect(await savedAtFor(w.ada)).toBe(Date.UTC(2026, 11, 1, 9, 0, 0));
+    expect(await savedAtFor(w.ben)).toBeUndefined();
+  });
+
+  it("is not moved by an idea someone else adds, which would give the idea away", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 11, 1, 9, 0, 0));
+    await saveEntries(w.db, adas, w.ada.id, "list", [gift("Socks")]);
+    vi.setSystemTime(Date.UTC(2026, 11, 2, 14, 5, 0));
+    await saveEntries(w.db, adas, w.ben.id, "ideas", [gift("A washbag")]);
+    expect(await savedAtFor(w.ada)).toBe(Date.UTC(2026, 11, 1, 9, 0, 0));
+  });
+});
+
 describe("taking your own idea off a list", () => {
   it("can be undone with everything that was said and done about it", async () => {
     const washbag = gift("A washbag");

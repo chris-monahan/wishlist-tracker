@@ -105,6 +105,13 @@ the way, where the author can put it back on the list later. Notes are not
 kept like this. They are paragraphs of a document, and a recycle bin for
 paragraphs would be strange.
 
+There is no button for saving. What is written is saved as it is written,
+and a small panel in the corner of the screen says whether everything is
+saved and when it last was. It floats there, clear of the page, so that
+its words can change as often as they need to without anything on the page
+moving. The time it gives is only ever the writer's own: it is not moved by
+what anyone else adds to or does on the list.
+
 The freedom is deliberate, and so are its limits. The author can write
 freely and arrange entries freely, but cannot style text or build layouts.
 Every list therefore looks like it belongs with every other.
