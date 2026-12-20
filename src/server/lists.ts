@@ -407,6 +407,11 @@ export async function saveEntries(db: Db, list: ListRow, userId: string, scope: 
         }
         continue;
       }
+      // A gift may have people getting it, and things said about it. Made a
+      // note where it stands, it would keep them with no way left to reach
+      // them. A page that wants a note in a gift's place leaves the gift out,
+      // which takes it off the list, and sends a new note.
+      if (old.kind === "gift" && d.kind === "note") throw new AppError(409, "That list couldn’t be saved. Reload the page and try again.");
       existing.delete(d.id);
       const contentChanged = old.kind !== d.kind || old.title !== d.title || old.body !== d.body || old.image !== d.image;
       const comingBack = old.removed_at != null;

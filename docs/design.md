@@ -101,8 +101,18 @@ Every list therefore looks like it belongs with every other.
 
 Telling a gift from a note, at the moment of writing, is the hardest
 interaction in the design. It should cost the author almost nothing to
-choose, and nothing at all to change their mind afterwards. It is the part
-most likely to be reworked, and it should stay easy to rework.
+choose, and nothing at all to change their mind while they are still
+writing. It is the part most likely to be reworked, and it should stay easy
+to rework.
+
+Once a gift has been saved, someone may already be getting it, and its
+author cannot be told whether anyone is. So turning a saved gift into a note
+is treated as taking the gift off the list: the author is told so first, the
+gift goes to wait with the other removed gifts, where it can be put back
+with everyone who was getting it, and a new note is written in its place.
+Anyone who was getting the gift is told it has gone, as for any other
+removal. A note can be turned into a gift freely, since nothing hangs off a
+note.
 
 ### Three ways of seeing a list
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type TextareaHTMLAttributes } from "react";
 import { extractLinks, randomId } from "@/lib/text";
 import type { EntryDraft, EntryKind, EntryView } from "@/lib/types";
+import { Ask } from "./Ask";
 import { call, uploadPicture } from "./call";
 import { ChatMark, ChatPanel } from "./Chat";
 import { useList } from "./context";
@@ -289,10 +290,40 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
     });
   };
 
+  // A gift that has reached the server may already have people getting it,
+  // which its author can't be told. So it is never changed into a note where
+  // it stands: the gift is taken off the list, to wait with the removed gifts
+  // and everything that hangs off it, and a new note is written in its place.
+  const [turning, setTurning] = useState<Block | null>(null);
+  const isSavedGift = (id: string) => inFlight.current || (JSON.parse(sent.current) as Block[]).some((e) => e.id === id && e.kind === "gift");
+  const turnIntoNote = (b: Block): Block => {
+    const made: Block = { id: randomId(), kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null };
+    setBlocks((bs) => withDraft(bs.map((x) => (x.id === b.id ? made : x))));
+    focus(made.id, "body");
+    return made;
+  };
+  const turnSavedGift = (b: Block) => {
+    const made = turnIntoNote(b);
+    onRemoved?.({
+      text: "Gift turned into a note.",
+      // The gift goes back where the note is, or where it was if the note has gone too.
+      undo: () => {
+        setBlocks((bs) => {
+          if (bs.some((x) => x.id === b.id)) return bs;
+          const at = bs.findIndex((x) => x.id === made.id);
+          const rest = bs.filter((x) => x.id !== made.id);
+          const to = at >= 0 ? at : Math.max(rest.length - 1, 0);
+          return withDraft([...rest.slice(0, to), b, ...rest.slice(to)]);
+        });
+        focus(b.id, "title");
+      },
+    });
+  };
+
   const switchKind = (b: Block) => {
     if (b.kind === "gift") {
-      change(b.id, { kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null });
-      focus(b.id, "body");
+      if (isSavedGift(b.id)) setTurning(b);
+      else turnIntoNote(b);
     } else {
       const [first, ...rest] = b.body.split("\n");
       change(b.id, { kind: "gift", title: first.trim(), body: rest.join("\n").trim() });
@@ -376,6 +407,24 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
 
   return (
     <div ref={root} style={{ display: "contents" }}>
+      {turning && (
+        <Ask
+          title="Turn this gift into a note?"
+          yes="Make it a note"
+          no="Keep it as a gift"
+          onYes={() => {
+            turnSavedGift(turning);
+            setTurning(null);
+          }}
+          onNo={() => {
+            focus(turning.id, "title");
+            setTurning(null);
+          }}
+        >
+          <p>That takes the gift off the list. Anyone who has already said they’re getting it may still see it.</p>
+          <p>You’ll find it under Removed gifts if you want it back.</p>
+        </Ask>
+      )}
       <input
         ref={picker}
         type="file"

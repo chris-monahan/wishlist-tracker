@@ -206,6 +206,14 @@ textarea.note-text { white-space: pre-wrap; }
 .empty { padding: 26px 10px 0 var(--gut); color: var(--mute); font-style: italic; margin: 0; }
 
 .flash button { margin-left: 14px; border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* a short question put in front of the page */
+.ask { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--chip-line); border-radius: 12px; background: var(--chip); color: var(--ink); font: 14.5px/1.5 var(--sans); box-shadow: 0 18px 48px rgb(37 34 28 / 0.22); }
+.ask::backdrop { background: rgb(37 34 28 / 0.32); }
+.ask-body { padding: 24px 26px 22px; }
+.ask h2 { margin: 0 0 10px; font: 600 20px/1.25 var(--serif); }
+.ask-words p { margin: 0 0 8px; color: var(--text); }
+.ask-answers { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 20px; margin-top: 18px; }
+
 .flash { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 13.5px/1.35 var(--sans); box-shadow: 0 6px 24px rgb(37 34 28 / 0.25); }
 
 .cta { position: sticky; bottom: 0; text-align: center; padding: 22px 20px 26px; background: var(--paper); border-top: 1px solid var(--ink); }

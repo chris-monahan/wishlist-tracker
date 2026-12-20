@@ -322,3 +322,48 @@ describe("a list that is full", () => {
     await saveEntries(w.db, adas, w.ada.id, "list", view.entries);
   });
 });
+
+describe("a gift turned into a note", () => {
+  it("counts as taking the gift off the list, so nobody getting it is left stranded", async () => {
+    const scarf = gift("A scarf", { body: "Long." });
+    const mug = gift("A mug");
+    await saveEntries(w.db, adas, w.ada.id, "list", [scarf, mug]);
+    await claimEntry(w.db, scarf.id, w.ben.id);
+
+    // What the page sends: the gift left out, and a new note where it stood.
+    const asNote = note("A scarf\nLong.");
+    expect(await saveEntries(w.db, adas, w.ada.id, "list", [asNote, mug])).toEqual({ removed: 1 });
+
+    const bens = (await buildView(w.db, adas, person(w.ben)))!;
+    expect(bens.entries.map((e) => [e.kind, e.title || e.body, e.removed ?? false])).toEqual([
+      ["gift", "A scarf", true],
+      ["note", "A scarf\nLong.", false],
+      ["gift", "A mug", false],
+    ]);
+    expect(bens.entries[0]).toMatchObject({ mine: true });
+    // Someone who wasn't getting it just sees the note.
+    expect((await buildView(w.db, adas, person(w.cleo)))!.entries.map((e) => e.kind)).toEqual(["note", "gift"]);
+
+    // And the author finds the gift among the removed ones, to put back with Ben still on it.
+    expect((await removedGifts(w.db, adas, w.ada.id)).map((g) => g.title)).toEqual(["A scarf"]);
+    await restoreEntry(w.db, adas, w.ada.id, scarf.id);
+    const after = (await buildView(w.db, adas, person(w.ben)))!;
+    expect(after.entries.find((e) => e.id === scarf.id)).toMatchObject({ kind: "gift", mine: true });
+    expect(after.entries.find((e) => e.id === scarf.id)!.removed).toBeUndefined();
+  });
+
+  it("is refused if a gift is sent again as a note under its own name", async () => {
+    const scarf = gift("A scarf");
+    await saveEntries(w.db, adas, w.ada.id, "list", [scarf]);
+    await claimEntry(w.db, scarf.id, w.ben.id);
+    await expect(saveEntries(w.db, adas, w.ada.id, "list", [{ ...scarf, kind: "note", title: "", body: "A scarf" }])).rejects.toMatchObject({ status: 409 });
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ kind: "gift", mine: true });
+  });
+
+  it("can still be turned back the other way, a note into a gift, where it stands", async () => {
+    const words = note("Slippers\nSize 9.");
+    await saveEntries(w.db, adas, w.ada.id, "list", [words]);
+    await saveEntries(w.db, adas, w.ada.id, "list", [{ ...words, kind: "gift", title: "Slippers", body: "Size 9." }]);
+    expect((await buildView(w.db, adas, person(w.ben)))!.entries[0]).toMatchObject({ id: words.id, kind: "gift", title: "Slippers" });
+  });
+});
