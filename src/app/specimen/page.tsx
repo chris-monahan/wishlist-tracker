@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { ListDocument } from "@/components/list/ListDocument";
 import { asDataUri, COFFEE_SVG, LAMP_SVG } from "@/lib/samples";
 import { extractLinks, hostOf } from "@/lib/text";
@@ -6,6 +7,9 @@ import type { ChatMessage, EntryView, LinkPreview, ListView, Person, Relation, R
 // Every combination of the parts an entry can have, shown in each way a list
 // can be seen. Nothing here is real or saved: it is for checking by eye that
 // each combination still looks right after a change to the design.
+//
+// It is a tool for whoever is working on the app, so it is only there on a
+// development server. A built site answers as if the page did not exist.
 
 export const metadata = { title: "Specimen" };
 
@@ -186,6 +190,7 @@ const VIEWS: { label: string; view: ListView }[] = [
 ];
 
 export default function SpecimenPage() {
+  if (process.env.NODE_ENV === "production") notFound();
   return (
     <main>
       {VIEWS.map(({ label, view }) => (

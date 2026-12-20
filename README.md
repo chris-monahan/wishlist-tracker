@@ -44,7 +44,8 @@ Other commands:
 
 The page at `/specimen` shows every combination of the parts an entry can
 have, in every way a list can be seen. Nothing on it is saved. It is the
-quickest way to check a design change against all the cases at once.
+quickest way to check a design change against all the cases at once. It is
+only there while running `npm run dev`; a deployed site has no such page.
 
 ## Settings
 
