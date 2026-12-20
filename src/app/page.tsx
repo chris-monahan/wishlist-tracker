@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Front } from "@/components/Front";
 import { SiteStrip } from "@/components/SiteStrip";
+import { decorationsAreUp } from "@/lib/season";
 import { initials, readable } from "@/lib/text";
 import type { ListSummary } from "@/lib/types";
 import { needsSetup } from "@/server/auth";
@@ -44,7 +46,10 @@ function Sheet({ list }: { list: ListSummary }) {
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const db = await getDb();
   const user = await currentUser();
-  if (!user) redirect((await needsSetup(db)) ? "/setup" : "/login");
+  if (!user) {
+    if (await needsSetup(db)) redirect("/setup");
+    return <Front festive={decorationsAreUp()} />;
+  }
 
   const q = ((await searchParams).q ?? "").trim();
   const lists = await listsFor(db, user.id);

@@ -59,7 +59,7 @@ export async function joinAction(_prev: FormState, form: FormData): Promise<Form
 
 export async function signOutAction(): Promise<void> {
   await endSession();
-  redirect("/login");
+  redirect("/");
 }
 
 export async function forgotAction(_prev: FormState, form: FormData): Promise<FormState> {

@@ -241,7 +241,8 @@ able to see what they pick.
 
 ## Kinds of page
 
-There are three kinds of page, and each looks like what it is.
+There are three kinds of page, and each looks like what it is. A fourth,
+the front page, is only a door to them.
 
 - **A list is a document.** A centred title over a rule, on paper, with the
   entries beneath. Only lists look like this, so the look itself says "this
@@ -253,6 +254,11 @@ There are three kinds of page, and each looks like what it is.
   starting a list: small panels on a darker ground, in the plain type the
   app uses when it is speaking for itself and not showing something a
   person wrote. They should never be mistaken for a list.
+- **The front page is a door.** Someone who is not signed in and arrives at
+  the site's address, and not at a list, finds one sentence saying what the
+  place is and the way to sign in. It is there so that the address leads
+  somewhere that explains itself, not to persuade anyone of anything: the
+  people it is for were told about it by someone they know.
 
 ## People and lists
 
@@ -332,7 +338,7 @@ is a matter of revealing it.
 - "Bought" and "wrapped" statuses, and a shopping tracker
 - Priority levels
 - Countdowns, categories and other furniture
-- Any landing page, pitch, or promotional wording
+- Any pitch or promotional wording, on the front page or anywhere else
 
 ## Where it will live
 

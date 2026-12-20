@@ -8,7 +8,8 @@ const LEAF = "M0,0 Q1.5,-4 5,-5.5 Q8,-3 12,-7 Q15.5,-3.2 19,-5.5 Q21.5,-2.5 26,0
 /** A star with four points, as large as the box it is given. */
 const STAR = "M0,-7 Q0.9,-0.9 7,0 Q0.9,0.9 0,7 Q-0.9,0.9 -7,0 Q-0.9,-0.9 0,-7 Z";
 
-function Holly() {
+/** A sprig of holly: two leaves and three berries. */
+export function Holly() {
   const leaf = (
     <>
       <path d={LEAF} fill="var(--pine)" />
