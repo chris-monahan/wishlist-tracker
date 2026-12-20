@@ -23,6 +23,16 @@ async function index(db: AnyDb, dialect: Dialect, name: string, table: string, c
   }
 }
 
+/** Adds a column, unless another server starting at the same moment already has. */
+async function column(db: AnyDb, table: string, name: string, type: "integer", build: Parameters<ReturnType<AnyDb["schema"]["alterTable"]>["addColumn"]>[2]) {
+  try {
+    await db.schema.alterTable(table).addColumn(name, type, build).execute();
+  } catch (e) {
+    const { errno, message } = e as { errno?: number; message?: string };
+    if (errno !== 1060 && !/duplicate column/i.test(message ?? "")) throw e;
+  }
+}
+
 const initial: Step = async (db, dialect) => {
   const s = db.schema;
 
@@ -162,7 +172,13 @@ const initial: Step = async (db, dialect) => {
     .execute();
 };
 
-const STEPS: Step[] = [initial];
+/** Counts the times a linked page has given nothing, so that it can be tried again. */
+const linkTries: Step = async (db) => {
+  await column(db, "link_previews", "tries", "integer", (c) => c.notNull().defaultTo(0));
+};
+
+// Only ever added to. A step that has run on a real database is never changed.
+const STEPS: Step[] = [initial, linkTries];
 
 export async function migrate(db: AnyDb, dialect: Dialect): Promise<void> {
   await db.schema.createTable("meta").ifNotExists()

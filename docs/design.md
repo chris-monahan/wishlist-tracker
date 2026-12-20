@@ -389,7 +389,10 @@ place in June.
 **Rich links, on other people's terms.** Link cards and pictures drawn from
 shops' pages make a list more useful and better looking, but depend on what
 those pages offer. A gift has to look right when a link yields nothing but
-its address.
+its address. Some pages turn away anything that is not a person at a
+browser, and some are only briefly out of sorts; a page that yields nothing
+is tried again a few times over the following week, and after that its
+address stands for it.
 
 **Minimal accounts, real recovery.** Asking for as little as possible keeps
 joining light. A password with no way back in is a dead end, which is why
