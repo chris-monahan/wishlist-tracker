@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { runFrom } from "@/lib/runs";
 import { decorationsAreUp } from "@/lib/season";
 import { asTextSize } from "@/lib/textSize";
 import { defaultListTitle, extractLinks, hostOf, initials, pathOf, slugify } from "@/lib/text";
@@ -33,6 +34,23 @@ describe("an address shown in place of a title", () => {
   it("reads as it was written, not as it is sent", () => {
     expect(pathOf("https://example.com/caf%C3%A9/menu")).toBe("/café/menu");
     expect(pathOf("https://example.com/100%/off")).toBe("/100%/off");
+  });
+});
+
+describe("counting notes hidden in a row", () => {
+  const kinds = ["note", "gift", "note", "note", "note", "gift", "note"];
+  const count = (index: number) => runFrom(kinds, index, (kind) => kind === "note");
+
+  it("counts a run where it starts", () => {
+    expect(count(0)).toBe(1);
+    expect(count(2)).toBe(3);
+    expect(count(6)).toBe(1);
+  });
+
+  it("counts nothing further into a run, or at a gift", () => {
+    expect(count(3)).toBe(0);
+    expect(count(4)).toBe(0);
+    expect(count(1)).toBe(0);
   });
 });
 

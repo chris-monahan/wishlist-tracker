@@ -65,6 +65,10 @@ main { flex: 1; }
 .head-actions .state { padding: 4px 0; }
 
 .view { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 34px; margin-top: 20px; }
+/* Hides the notes between the gifts. Only there when the list has notes. */
+.toggle { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; font: 500 calc(13px * var(--type))/1 var(--sans); color: var(--mute); cursor: pointer; }
+.toggle:hover { color: var(--ink); }
+.toggle input { width: 14px; height: 14px; margin: 0; accent-color: var(--pine); cursor: pointer; }
 .switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font: 500 calc(13px * var(--type))/1 var(--sans); }
 .switch button { border: 0; background: none; padding: 5px 0; color: var(--mute); border-bottom: 1px solid transparent; }
 .switch button:hover { color: var(--ink); }
@@ -80,6 +84,11 @@ main { flex: 1; }
 .doc { --gut: calc((100% - 480px) / 2); max-width: 920px; margin: 14px auto 0; padding: 0 20px 56px; }
 .entry { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 20px; padding: 26px 16px 26px var(--gut); scroll-margin-top: 20px; }
 .entry.is-hidden { display: none; }
+/* Stands where notes have been hidden: a faint line across the words' column, which brings them back when pressed. */
+.notes-hidden { display: flex; align-items: center; gap: 12px; width: calc(100% - var(--gut) - 196px); margin: 0 0 0 var(--gut); padding: 7px 0; border: 0; background: none; font: 500 calc(11.5px * var(--type))/1 var(--sans); letter-spacing: 0.02em; color: var(--mute); cursor: pointer; }
+.notes-hidden::before, .notes-hidden::after { content: ""; flex: 1; height: 1px; background: var(--rule); opacity: 0.55; }
+.notes-hidden:hover { color: var(--ink); }
+.notes-hidden:hover::before, .notes-hidden:hover::after { opacity: 1; }
 /* Pointing at an entry lays a faint wash behind it, from its text across to the column on the right. */
 .entry::before { content: ""; position: absolute; z-index: -1; inset: 8px 0 8px calc(var(--gut) - 16px); border-radius: 12px; background: rgb(37 34 28 / 0.045); opacity: 0; transition: opacity 0.12s; }
 .entry:hover::before, .entry:target::before { opacity: 1; }
@@ -354,6 +363,7 @@ textarea.note-text { white-space: pre-wrap; }
   .site { padding-top: 10px; }
   .head { padding-top: 22px; }
   .doc { --gut: 0px; padding-inline: 18px; }
+  .notes-hidden { width: 100%; }
   /* On a phone an entry is a single column of its parts, except for the last row, which the chat's
      mark (on the left) shares with the names and the button (on the right). For that the text
      column's box is dissolved, so the mark inside it can be placed beside what follows it. */

@@ -78,7 +78,9 @@ in the same flow as the gifts. A note is free text and can run to several
 paragraphs.
 
 Because notes are the author's commentary and gifts are the substance,
-anyone looking at a list can choose to see just the gifts.
+anyone looking at a list that has notes can hide them. A faint line then
+stands wherever notes were, saying how many are hidden there, and pressing
+it brings them back.
 
 Anyone can also choose how large a list's words are set: small, regular or
 large. Some people want more of a list on the screen and some want it

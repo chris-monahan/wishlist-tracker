@@ -95,6 +95,16 @@ export function GettingNotices({ entry }: { entry: EntryView | undefined }) {
   );
 }
 
+/** Stands where notes have been hidden, and brings them back when pressed. */
+export function HiddenNotes({ count, onShow }: { count: number; onShow(): void }) {
+  if (count === 0) return null;
+  return (
+    <button type="button" className="notes-hidden" title="Show notes" onClick={onShow}>
+      <span>{count === 1 ? "1 note hidden" : `${count} notes hidden`}</span>
+    </button>
+  );
+}
+
 /** One entry as everyone but its writer sees it. */
 export function Entry({ entry, hidden }: { entry: EntryView; hidden?: boolean }) {
   const { viewerId, live } = useList();

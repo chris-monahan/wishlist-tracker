@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { runFrom } from "@/lib/runs";
 import { TEXT_SIZE_COOKIE, TEXT_SIZES, type TextSize } from "@/lib/textSize";
 import type { ChatMessage, EntryView, ListView } from "@/lib/types";
 import { call } from "./call";
 import { ListContext, useList, type GiverActions, type ListContextValue } from "./context";
 import { Editor, type SaveState } from "./Editor";
-import { Entry } from "./Entry";
+import { Entry, HiddenNotes } from "./Entry";
 import { Flourish, HollyRule } from "./Festive";
 import { rememberPreviews } from "./Links";
 
@@ -49,9 +50,14 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
       requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
       return true;
     };
-    if (!arriveAtNote() && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
+    // A list with no notes on it has nothing to hide, and no way on the page to stop hiding. Its
+    // writer is shown the first note they write here, whatever they chose elsewhere.
+    const anyNotes = initial.entries.some((e) => e.kind === "note");
+    if (!arriveAtNote() && anyNotes && window.localStorage.getItem(SHOW_KEY) === "gifts") setShow("gifts");
     window.addEventListener("hashchange", arriveAtNote);
     return () => window.removeEventListener("hashchange", arriveAtNote);
+    // Only what was on the list when the page arrived matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline]);
   const choose = (next: Show) => {
     setShow(next);
@@ -250,6 +256,7 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
     else setProblem("Your latest changes couldn’t be saved, so the file would be out of date. Try again in a moment.");
   };
   const onHasNotes = useCallback((has: boolean) => setWrittenNotes(has), []);
+  const showNotes = () => choose("all");
   const hasNotes = relation.canEdit ? writtenNotes : view.entries.some((e) => e.kind === "note");
   const onSaved = useCallback((result: { removed: number }) => setRemovedCount(result.removed), []);
   const onRemoved = useCallback((what: { text: string; undo(): void }) => setUndo(what), []);
@@ -302,14 +309,10 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
         </div>
         <div className="view">
           {hasNotes && (
-            <div className="switch" role="group" aria-label="What to show">
-              <button type="button" aria-pressed={show === "all"} onClick={() => choose("all")}>
-                Gifts and notes
-              </button>
-              <button type="button" aria-pressed={show === "gifts"} onClick={() => choose("gifts")}>
-                Just the gifts
-              </button>
-            </div>
+            <label className="toggle">
+              <input type="checkbox" checked={show === "gifts"} onChange={(e) => choose(e.target.checked ? "gifts" : "all")} />
+              Hide notes
+            </label>
           )}
           <div className="switch sizes" role="group" aria-label="Text size">
             {TEXT_SIZES.map((s) => (
@@ -329,6 +332,7 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
             initial={ownEntries}
             allowNotes
             hideNotes={show === "gifts"}
+            onShowNotes={showNotes}
             onHasNotes={onHasNotes}
             invitation="Start typing to add a gift…"
             onState={onListState}
@@ -338,8 +342,11 @@ export function ListDocument({ initial, textSize = "regular", festive = false, o
           />
         ) : (
           <>
-            {view.entries.map((e) => (
-              <Entry key={e.id} entry={e} hidden={show === "gifts" && e.kind === "note"} />
+            {view.entries.map((e, i) => (
+              <Fragment key={e.id}>
+                <HiddenNotes count={show === "gifts" ? runFrom(view.entries, i, (other) => other.kind === "note") : 0} onShow={showNotes} />
+                <Entry entry={e} hidden={show === "gifts" && e.kind === "note"} />
+              </Fragment>
             ))}
             {view.entries.length === 0 && <p className="empty">Nothing on the list yet.</p>}
           </>
