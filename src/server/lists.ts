@@ -321,10 +321,12 @@ const OWN_IMAGE = /^\/img\/[A-Za-z0-9_-]{10,40}$/;
 export const MAX_ENTRIES = 400;
 
 /**
- * How long a removed idea is kept in case its removal is undone. The page
- * offers to undo for a few seconds; this allows for a slow connection.
+ * How long a removed idea is kept before it is deleted. Undoing a removal
+ * needs only seconds of this. The rest errs on the side of deleting less:
+ * nothing on the pages brings such an idea back, but for two days it and
+ * what was said about it can still be found in the database.
  */
-export const TIME_TO_UNDO = 60_000;
+export const REMOVED_IDEA_KEPT_FOR = 48 * 60 * 60 * 1000;
 
 function cleanImage(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw) return null;
@@ -427,9 +429,9 @@ export async function saveEntries(db: Db, list: ListRow, userId: string, scope: 
       const othersGetting = async () =>
         Boolean(await trx.selectFrom("claims").select("user_id").where("entry_id", "=", gone.id).where("user_id", "!=", userId).executeTakeFirst());
       if (gone.removed_at != null) {
-        // An idea its own author removed a while ago, which nobody else is
-        // getting, was only waiting in case the removal was undone.
-        if (suggestion && gone.removed_at < at - TIME_TO_UNDO && !(await othersGetting())) toDestroy.push(gone.id);
+        // An idea its own author removed, which nobody else is getting, has
+        // been kept as long as it is going to be.
+        if (suggestion && gone.removed_at < at - REMOVED_IDEA_KEPT_FOR && !(await othersGetting())) toDestroy.push(gone.id);
         continue;
       }
       let keep = !suggestion && gone.kind === "gift";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messagesFor, say } from "@/server/chat";
 import { claimEntry, unclaimEntry } from "@/server/claims";
-import { buildView, getListBySlug, listsFor, saveEntries, TIME_TO_UNDO, type ListRow } from "@/server/lists";
+import { buildView, getListBySlug, listsFor, REMOVED_IDEA_KEPT_FOR, saveEntries, type ListRow } from "@/server/lists";
 import { gift, person, world, type World } from "./helpers";
 
 let w: World;
@@ -39,7 +39,7 @@ describe("taking your own idea off a list", () => {
     expect((await messagesFor(w.db, washbag.id, w.cleo.id)).map((m) => m.kind)).toEqual(["getting", "said"]);
   });
 
-  it("goes for good once the time to undo has passed", async () => {
+  it("is kept out of sight for two days, and then goes for good", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const washbag = gift("A washbag");
     await saveEntries(w.db, adas, w.ben.id, "ideas", [washbag]);
@@ -48,8 +48,19 @@ describe("taking your own idea off a list", () => {
     await saveEntries(w.db, adas, w.ben.id, "ideas", []);
     expect(await rowsOf("entries")).toBe(1);
 
-    vi.setSystemTime(Date.now() + TIME_TO_UNDO + 1000);
-    await saveEntries(w.db, adas, w.ben.id, "ideas", [gift("Slippers")]);
+    const removedAt = Date.now();
+    expect(REMOVED_IDEA_KEPT_FOR).toBe(48 * 60 * 60 * 1000);
+
+    // A day and a half on it is still there, with what was said about it, though nobody is shown it.
+    const slippers = gift("Slippers");
+    vi.setSystemTime(removedAt + 36 * 60 * 60 * 1000);
+    await saveEntries(w.db, adas, w.ben.id, "ideas", [slippers]);
+    expect((await ideasSeenBy(w.ben)).map((e) => e.title)).toEqual(["Slippers"]);
+    expect(await rowsOf("entries")).toBe(2);
+    expect(await rowsOf("messages")).toBe(2);
+
+    vi.setSystemTime(removedAt + REMOVED_IDEA_KEPT_FOR + 1000);
+    await saveEntries(w.db, adas, w.ben.id, "ideas", [{ ...slippers, body: "Size 9." }]);
     expect((await ideasSeenBy(w.ben)).map((e) => e.title)).toEqual(["Slippers"]);
     expect(await rowsOf("entries")).toBe(1);
     expect(await rowsOf("claims")).toBe(0);
