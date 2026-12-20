@@ -296,30 +296,14 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
   // and everything that hangs off it, and a new note is written in its place.
   const [turning, setTurning] = useState<Block | null>(null);
   const isSavedGift = (id: string) => inFlight.current || (JSON.parse(sent.current) as Block[]).some((e) => e.id === id && e.kind === "gift");
-  const turnIntoNote = (b: Block): Block => {
+  // There is no undoing this from the page afterwards. The note can be
+  // edited straight away, and undoing would have to throw those words away;
+  // the gift is with the removed gifts if it is wanted back.
+  const turnIntoNote = (b: Block) => {
     const made: Block = { id: randomId(), kind: "note", title: "", body: [b.title, b.body].filter(Boolean).join("\n"), image: null };
     setBlocks((bs) => withDraft(bs.map((x) => (x.id === b.id ? made : x))));
     focus(made.id, "body");
-    return made;
   };
-  const turnSavedGift = (b: Block) => {
-    const made = turnIntoNote(b);
-    onRemoved?.({
-      text: "Gift turned into a note.",
-      // The gift goes back where the note is, or where it was if the note has gone too.
-      undo: () => {
-        setBlocks((bs) => {
-          if (bs.some((x) => x.id === b.id)) return bs;
-          const at = bs.findIndex((x) => x.id === made.id);
-          const rest = bs.filter((x) => x.id !== made.id);
-          const to = at >= 0 ? at : Math.max(rest.length - 1, 0);
-          return withDraft([...rest.slice(0, to), b, ...rest.slice(to)]);
-        });
-        focus(b.id, "title");
-      },
-    });
-  };
-
   const switchKind = (b: Block) => {
     if (b.kind === "gift") {
       if (isSavedGift(b.id)) setTurning(b);
@@ -413,7 +397,7 @@ export function Editor({ slug, scope, initial, hideNotes, onHasNotes, allowNotes
           yes="Make it a note"
           no="Keep it as a gift"
           onYes={() => {
-            turnSavedGift(turning);
+            turnIntoNote(turning);
             setTurning(null);
           }}
           onNo={() => {
