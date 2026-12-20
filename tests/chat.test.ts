@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lastVisit, messagesFor, recordVisit, say, unsay } from "@/server/chat";
 import { claimEntry, SECOND_THOUGHTS, unclaimEntry } from "@/server/claims";
-import { buildView, createList, getListBySlug, listsFor, saveEntries, type ListRow } from "@/server/lists";
+import { buildView, createList, getListBySlug, listsFor, restoreEntry, saveEntries, type ListRow } from "@/server/lists";
 import { gift, note, person, world, type World } from "./helpers";
 
 let w: World;
@@ -155,5 +155,67 @@ describe("when someone last looked at a list", () => {
     expect((await buildView(w.db, adas, person(w.cleo)))!.lastVisit).toBe(0);
     await recordVisit(w.db, adas.id, w.ben.id);
     expect(await lastVisit(w.db, adas.id, w.ben.id)).toBeGreaterThanOrEqual(first);
+  });
+});
+
+describe("the chat on something taken off a list", () => {
+  const refused = { status: 404 };
+  const shownTo = async (who: World["ben"], id = books.id) => {
+    const view = (await buildView(w.db, adas, person(who)))!;
+    return [...view.entries, ...view.ideas].some((e) => e.id === id);
+  };
+
+  it("stays with the people getting it, and is closed to everyone else until it is put back", async () => {
+    await claimEntry(w.db, books.id, w.ben.id);
+    await say(w.db, books.id, w.cleo.id, "I might get one too.");
+    const cleos = (await messagesFor(w.db, books.id, w.cleo.id)).find((m) => m.mine)!;
+    await saveEntries(w.db, adas, w.ada.id, "list", [aside]);
+
+    // Ben is getting it: the list still shows it to him, and so does the chat.
+    expect(await shownTo(w.ben)).toBe(true);
+    expect(await messagesFor(w.db, books.id, w.ben.id)).toHaveLength(2);
+    await say(w.db, books.id, w.ben.id, "It has gone from the list, I see.");
+
+    // Cleo is not: the list shows her nothing, and the chat matches it, even if her page still knows the gift.
+    expect(await shownTo(w.cleo)).toBe(false);
+    await expect(messagesFor(w.db, books.id, w.cleo.id)).rejects.toMatchObject(refused);
+    await expect(say(w.db, books.id, w.cleo.id, "Hello?")).rejects.toMatchObject(refused);
+    await expect(unsay(w.db, cleos.id, w.cleo.id)).rejects.toMatchObject(refused);
+
+    // Once Ben lets go it is in front of nobody.
+    await unclaimEntry(w.db, books.id, w.ben.id);
+    await expect(messagesFor(w.db, books.id, w.ben.id)).rejects.toMatchObject(refused);
+
+    // Put back, it is as it was for both of them, with nothing lost.
+    await restoreEntry(w.db, adas, w.ada.id, books.id);
+    expect((await messagesFor(w.db, books.id, w.cleo.id)).filter((m) => m.kind === "said")).toHaveLength(2);
+    await say(w.db, books.id, w.cleo.id, "Back again.");
+  });
+
+  it("is closed to whoever took their own idea off, and open to someone else still getting it", async () => {
+    const washbag = gift("A washbag");
+    await saveEntries(w.db, adas, w.ben.id, "ideas", [washbag]);
+    await claimEntry(w.db, washbag.id, w.ben.id);
+    await claimEntry(w.db, washbag.id, w.cleo.id);
+    await saveEntries(w.db, adas, w.ben.id, "ideas", []);
+
+    expect(await shownTo(w.cleo, washbag.id)).toBe(true);
+    expect(await messagesFor(w.db, washbag.id, w.cleo.id)).toHaveLength(2);
+    expect(await shownTo(w.ben, washbag.id)).toBe(false);
+    await expect(messagesFor(w.db, washbag.id, w.ben.id)).rejects.toMatchObject(refused);
+  });
+
+  it("is closed to someone keeping the list who took the gift off, though they were getting it", async () => {
+    const kept = await createList(w.db, w.ada.id, { title: "For the little one", forSelf: false });
+    const blocks = gift("Wooden blocks");
+    await saveEntries(w.db, kept, w.ada.id, "list", [blocks]);
+    await claimEntry(w.db, blocks.id, w.ada.id);
+    await claimEntry(w.db, blocks.id, w.ben.id);
+    await saveEntries(w.db, kept, w.ada.id, "list", []);
+
+    expect((await buildView(w.db, kept, person(w.ada)))!.entries).toEqual([]);
+    await expect(messagesFor(w.db, blocks.id, w.ada.id)).rejects.toMatchObject(refused);
+    expect((await buildView(w.db, kept, person(w.ben)))!.entries).toHaveLength(1);
+    expect(await messagesFor(w.db, blocks.id, w.ben.id)).toHaveLength(2);
   });
 });

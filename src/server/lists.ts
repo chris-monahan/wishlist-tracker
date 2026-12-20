@@ -1,6 +1,6 @@
 import { extractLinks, ID_PATTERN, slugify } from "@/lib/text";
 import type { EntryDraft, EntryView, ListSummary, ListView, PaperList, Person, RemovedGift } from "@/lib/types";
-import { everyoneGroupId, relationTo } from "./access";
+import { everyoneGroupId, relationTo, seesRemoved } from "./access";
 import { chatSummaries, lastVisit } from "./chat";
 import { destroyEntries } from "./claims";
 import { isUniqueViolation } from "./db";
@@ -222,22 +222,14 @@ export async function buildView(db: Db, list: ListRow, viewer: Person | null): P
   let removedCount = 0;
   for (const row of rows) {
     let people = getters.get(row.id) ?? [];
-    if (row.removed_at != null && row.suggestion) {
-      // Taking your own idea off a list takes you off it as well. You are
-      // not shown it again, and nobody is told you are still getting it.
-      if (row.added_by === viewer?.id) continue;
-      people = people.filter((p) => p.user_id !== row.added_by);
-    }
+    // Taking your own idea off a list takes you off it as well, so nobody is
+    // told you are still getting it.
+    if (row.removed_at != null && row.suggestion) people = people.filter((p) => p.user_id !== row.added_by);
     const own = people.find((p) => p.user_id === viewer?.id);
     if (row.removed_at != null) {
-      const fromTheListItself = !row.suggestion;
-      if (relation.canEdit && fromTheListItself) {
-        // The author finds these on the list's page of removed gifts instead.
-        if (row.kind === "gift") removedCount += 1;
-        continue;
-      }
-      // For anyone else a removed entry lives on only while they are getting it.
-      if (!own) continue;
+      // The author finds these on the list's page of removed gifts instead.
+      if (relation.canEdit && !row.suggestion && row.kind === "gift") removedCount += 1;
+      if (!seesRemoved(row, relation, viewer?.id ?? null, Boolean(own))) continue;
     }
     const view: EntryView = {
       id: row.id,

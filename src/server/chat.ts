@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatSummary } from "@/lib/types";
+import { seesRemoved } from "./access";
 import { entryForGiver } from "./claims";
 import { isUniqueViolation } from "./db";
 import type { Db } from "./db/types";
@@ -10,9 +11,21 @@ import { AppError, newId, now } from "./util";
 
 const MAX_LENGTH = 1000;
 
+const GONE = "That’s no longer on the list.";
+
+/**
+ * The gift, for someone who may read and write its chat. A gift taken off
+ * its list keeps its chat only for those the list still shows it to: the
+ * people getting it. To everyone else it answers as if it were not there,
+ * until it is put back.
+ */
 async function giftForGiver(db: Db, entryId: string, userId: string) {
   const found = await entryForGiver(db, entryId, userId);
-  if (found.entry.kind !== "gift") throw new AppError(404, "That’s no longer on the list.");
+  if (found.entry.kind !== "gift") throw new AppError(404, GONE);
+  if (found.entry.removed_at != null) {
+    const getting = await db.selectFrom("claims").select("user_id").where("entry_id", "=", entryId).where("user_id", "=", userId).executeTakeFirst();
+    if (!seesRemoved(found.entry, found.relation, userId, Boolean(getting))) throw new AppError(404, GONE);
+  }
   return found;
 }
 

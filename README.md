@@ -131,7 +131,9 @@ Two things are worth knowing before changing anything:
   `src/server/lists.ts` leaves who is getting what, the secret chat, and
   ideas added by others, out of what is sent to anyone who must not see
   them. Nothing is hidden in the page. A PDF of a list is built by
-  `paperList` instead, which reads none of those things for anyone.
+  `paperList` instead, which reads none of those things for anyone. Who
+  still sees something taken off a list is decided by `seesRemoved` in
+  `src/server/access.ts`, which the list and the chat both ask.
 - **"Claim" is the code's word, not the site's.** One person saying they
   are getting one gift is a row in `claims`. The pages never use the word,
   because a gift can be got by several people.

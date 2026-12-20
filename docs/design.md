@@ -196,6 +196,11 @@ lines of their own, so the conversation makes sense when read back.
 It follows the same rule as who is getting what: the recipient never sees
 it, or any sign of it.
 
+When a gift is taken off a list, its chat goes with it. It stays open to the
+people still getting the gift, who are the only ones the list still shows it
+to, and is closed to everyone else. If the gift is put back, the chat is
+there again for everyone, with nothing lost.
+
 ### Surprise ideas
 
 A giver can add a gift to someone else's list. The recipient never sees it;
