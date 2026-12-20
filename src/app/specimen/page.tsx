@@ -84,7 +84,11 @@ const RELATIONS: Record<Exclude<Role, "none">, Relation> = {
 const third: Person = { id: "third", name: "Bartholomew Featherstonehaugh" };
 const byOther: Getting = { getting: [other], mine: false, changed: false };
 const byMe: Getting = { getting: [me], mine: true, changed: false };
+const crowd: Person[] = [other, third, { id: "fourth", name: "Jo" }, { id: "fifth", name: "Priya" }, { id: "sixth", name: "Tomasz" }, { id: "seventh", name: "Mei" }];
 const GETTING: Record<number, Getting> = {
+  // A crowd on the shortest gift there is, and one that includes the viewer on a gift with more to it.
+  0: { getting: crowd, mine: false, changed: false },
+  7: { getting: [me, ...crowd.slice(0, 5)], mine: true, changed: false },
   1: byOther,
   3: byMe,
   5: { getting: [me, other], mine: true, changed: false },
