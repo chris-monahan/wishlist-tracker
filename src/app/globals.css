@@ -277,11 +277,18 @@ textarea.note-text { white-space: pre-wrap; }
   .site { padding-top: 10px; }
   .head { padding-top: 22px; }
   .doc { --gut: 0px; padding-inline: 18px; }
-  .entry { grid-template-columns: minmax(0, 1fr); }
+  /* On a phone an entry is a single column of its parts, except for the last row, which the chat's
+     mark (on the left) shares with the names and the button (on the right). For that the text
+     column's box is dissolved, so the mark inside it can be placed beside what follows it. */
+  .entry { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+  .entry-main { display: contents; }
+  .entry-main > *, .margin { grid-column: 1 / -1; }
+  .entry-main > .chat-mark { grid-column: 1; align-self: center; margin: 12px 0 0; padding: 0; }
+  .chatline { padding: 7px 9px; margin-left: -9px; }
   .entry-body { flex-wrap: wrap; }
   .entry-text { flex-basis: 100%; max-width: none; }
   .entry-pic { width: min(280px, 100%); }
-  .entry-aside { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 0; }
+  .entry-aside { grid-column: 2; align-self: center; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 0; }
   .entry-aside:empty { display: none; }
   .entry { padding: 22px 0; }
   .entry::before { inset: 6px -12px; }
