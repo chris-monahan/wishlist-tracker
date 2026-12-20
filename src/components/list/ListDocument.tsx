@@ -197,6 +197,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
 
   return (
     <ListContext.Provider value={context}>
+      {/* A column the height of the page, so that the last part of it can run on to the bottom. */}
+      <div className={offline ? "list-page is-sample" : "list-page"}>
       <header className="head">
         {relation.canEdit ? <TitleField title={list.title} url={url} offline={offline} onProblem={onProblem} /> : <h1>{list.title}</h1>}
         <div className="head-rule" />
@@ -265,10 +267,11 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
       </section>
 
       {relation.seesClaims && (relation.canSuggest || othersIdeas.length > 0) && (
-        <>
+        // Set on a ground of its own: this part is the givers', not the author's.
+        <div className="ideas-band">
           <section className="part">
             <h2>Other ideas</h2>
-            <p>{list.forSelf ? `Things ${author} hasn’t asked for but might like. ${author} can’t see this part of the page.` : "Things that aren’t on the list but might be welcome."}</p>
+            <p>{list.forSelf ? `Secret suggestions from others. ${author} won’t see these.` : "Suggestions from others. Everyone who has joined can see these."}</p>
           </section>
           <section className="doc is-live" aria-label="Other ideas">
             {othersIdeas.map((e) => (
@@ -287,7 +290,7 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
               />
             )}
           </section>
-        </>
+        </div>
       )}
 
       {relation.role === "visitor" && !viewer && (
@@ -298,6 +301,8 @@ export function ListDocument({ initial, offline = false, sampleChats = NO_CHATS 
           </Link>
         </footer>
       )}
+
+      </div>
 
       {problem ? (
         <p className="flash" role="alert">

@@ -181,6 +181,18 @@ textarea.note-text { white-space: pre-wrap; }
 @media (hover: none) { .inserter { display: none; } }
 
 /* ---- a second part of a list: ideas from other people ---- */
+/* The list page is a column at least as tall as the window, so that the band the ideas sit on can
+   run on to the bottom of it instead of stopping short and leaving a strip of paper beneath. */
+.list-page { display: flex; flex-direction: column; min-height: calc(100vh - 58px); }
+.list-page.is-sample { min-height: 0; }
+.list-page > * { flex: none; width: 100%; }
+.list-page > .ideas-band { flex: 1 0 auto; }
+/* A pale green ground, the colour of everything givers do, for the part of the page that is theirs
+   and that the list's own author never sees. */
+.ideas-band { background: #e7ecdd; padding-top: 34px; }
+.ideas-band .part h2 { color: var(--pine); }
+.ideas-band .part h2::before { display: none; }
+.ideas-band .tag:not(.me):not(.more) { background: #cfdcc9; }
 .part { max-width: 920px; margin: 0 auto; padding: 0 20px 14px; text-align: center; }
 .part h2 { margin: 0; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
 .part h2::before { content: ""; display: block; width: min(480px, 100%); height: 1px; background: var(--rule); margin: 0 auto 26px; }
